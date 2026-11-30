@@ -1,5 +1,5 @@
 {
-  "note": "重大事件（頁首事件列、行事曆訂閱、跨市場對照加權 K 棒上方的 ■ 標記）。參考、不計分、不進回測（一年不到 10 筆，樣本太少）。start／end＝當地日期；react＝台股第一個能反應結果的交易日（人工填；遇休市自動順延到下一個交易日）；short＝K 棒上的文字（8 個字以內，越短越好）。歷史：2017 年起歷次川習會已回補；九合一地方選舉 2018 年起、總統大選 2016 年起已回補；2025 年關稅戰轉折已補（APEC、G20 只從 2026 年起）。人工維護：日期確定後才補，每個日曆年（以 start 計）最多 10 筆，超過要先刪舊的或不重要的。type：summit 多邊峰會／bilateral 雙邊會談／election 選舉／deadline 期限／war 戰爭（開戰、停火、和談等轉折日；只放轉折，不追每天戰況）／tariff 關稅（宣布、暫緩、休兵、稅率定案等轉折日；利多利空都放）。",
+  "note": "重大事件（頁首事件列、行事曆訂閱、跨市場對照加權 K 棒上方的 ■ 標記）。參考、不計分、不進回測（一年不到 10 筆，樣本太少）。start／end＝當地日期；react＝台股第一個能反應結果的交易日（人工填；遇休市自動順延到下一個交易日）；short＝K 棒上的文字（8 個字以內，越短越好）。歷史：2017 年起歷次川習會已回補；九合一地方選舉 2018 年起、總統大選 2016 年起已回補；關稅戰轉折 2018–2019（第一次貿易戰）、2025 已補（APEC、G20 只從 2026 年起）。人工維護：日期確定後才補，每個日曆年（以 start 計）最多 10 筆，超過要先刪舊的或不重要的。type：summit 多邊峰會／bilateral 雙邊會談／election 選舉／deadline 期限／war 戰爭（開戰、停火、和談等轉折日；只放轉折，不追每天戰況）／tariff 關稅（宣布、暫緩、休兵、稅率定案等轉折日；利多利空都放）。",
   "events": [
     {
       "id": "tw-pres-2016",
@@ -44,6 +44,26 @@
       "source": "https://history.state.gov/departmenthistory/travels/president/china"
     },
     {
+      "id": "us-301-memo-2018-03",
+      "type": "tariff",
+      "name": "美國簽署 301 備忘錄（對中 600 億美元關稅）",
+      "short": "301",
+      "start": "2018-03-22",
+      "react": "2018-03-23",
+      "note": "美東 3/22 下午簽署（台北 3/23 凌晨）；第一次美中貿易戰起點，台股 3/23 開盤跌破 11,000",
+      "source": "https://www.storm.mg/article/414928"
+    },
+    {
+      "id": "us-cn-tariff-start-2018-07",
+      "type": "tariff",
+      "name": "美中互徵關稅開打（340 億美元、25%）",
+      "short": "開徵",
+      "start": "2018-07-06",
+      "react": "2018-07-06",
+      "note": "美東 7/6 0:01 生效（台北中午 12:01，台股盤中）；中方同步對等反制。6 月中已預告，市場提前反應",
+      "source": "https://www.cna.com.tw/news/firstnews/201807060129.aspx"
+    },
+    {
       "id": "tw-local-2018",
       "type": "election",
       "name": "台灣九合一地方選舉＋公投",
@@ -64,6 +84,16 @@
       "source": "https://news.cgtn.com/news/3d3d774e3341444d31457a6333566d54/index.html"
     },
     {
+      "id": "us-tariff-hike-2019-05",
+      "type": "tariff",
+      "name": "川普推文：2,000 億美元關稅 10%→25%",
+      "short": "加碼25%",
+      "start": "2019-05-05",
+      "react": "2019-05-06",
+      "note": "美國週日推文（台北 5/6 清晨），原以為談判將完成；5/10 生效。台股 5/6 跌 199 點失守月線",
+      "source": "https://tw.stock.yahoo.com/news/%E5%8F%B0%E8%82%A1%E7%9B%A4%E5%BE%8C-%E8%B2%BF%E6%98%93%E6%88%B0%E9%9B%A3%E6%96%99-%E5%A4%B1%E5%AE%88%E6%9C%88%E7%B7%9A%E8%B7%8C%E8%BF%91200%E9%BB%9E-060741072.html"
+    },
+    {
       "id": "trump-xi-osaka-2019",
       "type": "bilateral",
       "name": "川習會（大阪）",
@@ -72,6 +102,26 @@
       "react": "2019-07-01",
       "note": "G20 場邊；重啟貿易談判、美方暫緩加徵新關稅",
       "source": "https://history.state.gov/departmenthistory/travels/president/trump-donald-j"
+    },
+    {
+      "id": "us-tariff-300b-2019-08",
+      "type": "tariff",
+      "name": "川普推文：剩餘 3,000 億美元加徵 10%",
+      "short": "3000億",
+      "start": "2019-08-01",
+      "react": "2019-08-02",
+      "note": "台北 8/2 凌晨推文，9/1 起實施（手機、筆電入列）；上海談判剛結束無進展",
+      "source": "https://technews.tw/2019/08/02/trump-says-us-will-impose-10-tariffs-on-another-300-billion-of-chinese-goods-starting-sept-1/"
+    },
+    {
+      "id": "us-cn-phase-one-2019-12",
+      "type": "tariff",
+      "name": "美中第一階段協議達成",
+      "short": "第一階段",
+      "start": "2019-12-13",
+      "react": "2019-12-13",
+      "note": "台北 12/13 清晨彭博報導川普已批准、當晚雙方正式宣布；取消 12/15 新關稅、1,200 億美元稅率減半至 7.5%，2,500 億美元 25% 維持；2020-01-15 簽署",
+      "source": "https://www.nownews.com/news/3818872"
     },
     {
       "id": "tw-pres-2020",
