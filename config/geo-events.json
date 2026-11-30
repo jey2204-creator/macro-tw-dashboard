@@ -1,5 +1,5 @@
 {
-  "note": "重大事件（頁首事件列、行事曆訂閱、跨市場對照加權 K 棒上方的 ■ 標記）。參考、不計分、不進回測（一年不到 10 筆，樣本太少）。start／end＝當地日期；react＝台股第一個能反應結果的交易日（人工填；遇休市自動順延到下一個交易日）；short＝K 棒上的文字（8 個字以內，越短越好）。歷史：2017 年起歷次川習會已回補（APEC、G20、選舉只從 2026 年起）。人工維護：日期確定後才補，每個日曆年（以 start 計）最多 10 筆，超過要先刪舊的或不重要的。type：summit 多邊峰會／bilateral 雙邊會談／election 選舉／deadline 期限／war 戰爭（開戰、停火、和談等轉折日；只放轉折，不追每天戰況）。",
+  "note": "重大事件（頁首事件列、行事曆訂閱、跨市場對照加權 K 棒上方的 ■ 標記）。參考、不計分、不進回測（一年不到 10 筆，樣本太少）。start／end＝當地日期；react＝台股第一個能反應結果的交易日（人工填；遇休市自動順延到下一個交易日）；short＝K 棒上的文字（8 個字以內，越短越好）。歷史：2017 年起歷次川習會已回補；九合一地方選舉 2018 年起已回補（APEC、G20、總統大選只從 2026 年起）。人工維護：日期確定後才補，每個日曆年（以 start 計）最多 10 筆，超過要先刪舊的或不重要的。type：summit 多邊峰會／bilateral 雙邊會談／election 選舉／deadline 期限／war 戰爭（開戰、停火、和談等轉折日；只放轉折，不追每天戰況）。",
   "events": [
     {
       "id": "trump-xi-maralago-2017",
@@ -34,6 +34,16 @@
       "source": "https://history.state.gov/departmenthistory/travels/president/china"
     },
     {
+      "id": "tw-local-2018",
+      "type": "election",
+      "name": "台灣九合一地方選舉＋公投",
+      "short": "九合一",
+      "start": "2018-11-24",
+      "react": "2018-11-26",
+      "note": "週六投票、當晚開票；同日合併 10 案公投。台股 11/26（一）反應",
+      "source": "https://news.ltn.com.tw/news/politics/breakingnews/2520817"
+    },
+    {
       "id": "trump-xi-buenos-aires-2018",
       "type": "bilateral",
       "name": "川習會（布宜諾斯艾利斯）",
@@ -62,6 +72,16 @@
       "react": "2022-02-24",
       "note": "俄軍全面入侵烏克蘭，台北時間上午盤中傳出；油價、金價急漲",
       "source": "https://news.pts.org.tw/article/835156"
+    },
+    {
+      "id": "tw-local-2022",
+      "type": "election",
+      "name": "台灣九合一地方選舉＋修憲複決",
+      "short": "九合一",
+      "start": "2022-11-26",
+      "react": "2022-11-28",
+      "note": "週六投票、當晚開票；同日 18 歲公民權修憲複決（未過）。台股 11/28（一）反應",
+      "source": "https://www.cna.com.tw/news/aipl/202211245002.aspx"
     },
     {
       "id": "trump-putin-alaska-2025",
