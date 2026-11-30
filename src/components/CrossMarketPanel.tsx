@@ -1128,7 +1128,7 @@ export function CrossMarketPanel({ version, themeKey, mas, onMas, calendar = nul
                             {r.event.name}
                           </button>
                         )}
-                        {r.event.type === 'war' && <span className="cm-geo-tag">戰爭</span>}
+                        {(r.event.type === 'war' || r.event.type === 'tariff') && <span className="cm-geo-tag">{GEO_TYPE_TEXT[r.event.type]}</span>}
                         <span className="muted num cm-geo-when">
                           {r.event.start.slice(0, 4)}/{geoSpanText(r.event)}
                           {r.day === null ? '｜尚未發生' : ` → ${r.day.slice(5).replace('-', '/')}`}
@@ -1144,7 +1144,7 @@ export function CrossMarketPanel({ version, themeKey, mas, onMas, calendar = nul
             </div>
             <p className="small muted">
               反應日＝結果出來後台股第一個交易日。當日＝反應日收盤對前一日；5日後／20日後＝從反應日收盤起算的加權漲跌。只列數字對照，不是訊號：樣本只有十來筆、每次的關稅與景氣背景都不同（2018–2019 是貿易戰升溫期），所以不算平均、不算勝率。川習會回補到
-              2017 年；台灣選舉回補到 2016 年（總統大選）、2018 年（九合一）；APEC、G20、美國選舉只從 2026 年起。標「戰爭」的是俄烏戰爭的轉折日（開戰、停火、和談），不追每天戰況；戰爭對台股多半是間接影響（油價 → 通膨 → Fed），2022
+              2017 年；台灣選舉回補到 2016 年（總統大選）、2018 年（九合一）；2025 年關稅戰轉折（宣布、暫緩、休兵、稅率定案）已補，利空利多都放；APEC、G20、美國選舉只從 2026 年起。標「戰爭」的是俄烏戰爭的轉折日（開戰、停火、和談），不追每天戰況；戰爭對台股多半是間接影響（油價 → 通膨 → Fed），2022
               年台股下跌主因是升息。點進戰爭事件後按「🛡 對照避險組合」，可同時看黃金、油價、VIX 當時怎麼走。
             </p>
           </div>
