@@ -22,6 +22,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useForeignChips, useSeriesMap } from '../hooks/useData';
 import { MA_COLOR_VAR } from '../lib/chartData';
 import { MaAllChip } from './MaAllChip';
+import { offMaIndex } from '../lib/offMaIndex';
 import { CHART_INTERACTION, resetPaneStretch, resetPriceScales, attachTimeAxis, TIME_AXIS } from '../lib/chartInteraction';
 import { loadIdList, loadPref, savePref } from '../lib/storage';
 import { cssVar } from '../lib/stressFormat';
@@ -713,25 +714,28 @@ export function CrossMarketPanel({ version, themeKey, mas, onMas, calendar = nul
     return () => cancelAnimationFrame(raf);
   }, [chartGen, focusDay, twDates, panes, resetKey]);
 
-  // 長均線超出加權窗格可見範圍時，在上／下緣標出數值與距離（以最新收盤計）
+  // 長均線超出加權窗格可見範圍時，在上／下緣標出數值與距離。
+  // 以畫面最右邊那根 K 棒計（看歷史區間或聚焦重大事件時，不能用最新一天的均線與收盤）
   useEffect(() => {
     const chart = chartRef.current;
     const tw = twSeriesRef.current;
-    const lastClose = twBars.at(-1)?.[4];
-    if (!chart || !tw || lastClose == null) return;
+    if (!chart || !tw || twBars.length === 0) return;
     let raf = 0;
     const check = () => {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
         const paneH = chart.panes()[0]?.getHeight() ?? 0;
+        const vr = chart.timeScale().getVisibleRange();
+        const idx = offMaIndex(vr ? String(vr.to) : null, twDates);
+        const close = twBars[idx]![4];
         const list: OffMa[] = [];
         for (const p of mas) {
           if (!NO_AUTOSCALE_MAS.includes(p)) continue;
-          const value = twMa[p]?.at(-1);
+          const value = twMa[p]?.[idx];
           if (value == null) continue;
           const y = tw.priceToCoordinate(value);
           if (y === null || (y >= 0 && y <= paneH)) continue;
-          list.push({ p, value, pct: (value / lastClose - 1) * 100, side: y < 0 ? 'above' : 'below' });
+          list.push({ p, value, pct: (value / close - 1) * 100, side: y < 0 ? 'above' : 'below' });
         }
         setOffMas((prev) => (JSON.stringify(prev) === JSON.stringify({ list, paneH }) ? prev : { list, paneH }));
       });
@@ -748,7 +752,7 @@ export function CrossMarketPanel({ version, themeKey, mas, onMas, calendar = nul
       chart.unsubscribeCrosshairMove(check);
       ro?.disconnect();
     };
-  }, [chartGen, range, resetKey, twBars, twMa, mas]);
+  }, [chartGen, range, resetKey, twBars, twDates, twMa, mas]);
 
   // 圖例：十字線所在日期（沒有時各序列顯示自己最新一筆）
   const legend = useMemo(() => {
