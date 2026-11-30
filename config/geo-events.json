@@ -1,6 +1,16 @@
 {
-  "note": "重大事件（頁首事件列、行事曆訂閱、跨市場對照加權 K 棒上方的 ■ 標記）。參考、不計分、不進回測（一年不到 10 筆，樣本太少）。start／end＝當地日期；react＝台股第一個能反應結果的交易日（人工填；遇休市自動順延到下一個交易日）；short＝K 棒上的文字（8 個字以內，越短越好）。歷史：2017 年起歷次川習會已回補；九合一地方選舉 2018 年起已回補（APEC、G20、總統大選只從 2026 年起）。人工維護：日期確定後才補，每個日曆年（以 start 計）最多 10 筆，超過要先刪舊的或不重要的。type：summit 多邊峰會／bilateral 雙邊會談／election 選舉／deadline 期限／war 戰爭（開戰、停火、和談等轉折日；只放轉折，不追每天戰況）。",
+  "note": "重大事件（頁首事件列、行事曆訂閱、跨市場對照加權 K 棒上方的 ■ 標記）。參考、不計分、不進回測（一年不到 10 筆，樣本太少）。start／end＝當地日期；react＝台股第一個能反應結果的交易日（人工填；遇休市自動順延到下一個交易日）；short＝K 棒上的文字（8 個字以內，越短越好）。歷史：2017 年起歷次川習會已回補；九合一地方選舉 2018 年起、總統大選 2016 年起已回補（APEC、G20 只從 2026 年起）。人工維護：日期確定後才補，每個日曆年（以 start 計）最多 10 筆，超過要先刪舊的或不重要的。type：summit 多邊峰會／bilateral 雙邊會談／election 選舉／deadline 期限／war 戰爭（開戰、停火、和談等轉折日；只放轉折，不追每天戰況）。",
   "events": [
+    {
+      "id": "tw-pres-2016",
+      "type": "election",
+      "name": "台灣總統＋立委選舉",
+      "short": "總統大選",
+      "start": "2016-01-16",
+      "react": "2016-01-18",
+      "note": "週六投票、當晚開票；蔡英文當選、民進黨國會過半（首次完全執政）。台股 1/18（一）反應",
+      "source": "https://www.setn.com/project/123"
+    },
     {
       "id": "trump-xi-maralago-2017",
       "type": "bilateral",
@@ -64,6 +74,16 @@
       "source": "https://history.state.gov/departmenthistory/travels/president/trump-donald-j"
     },
     {
+      "id": "tw-pres-2020",
+      "type": "election",
+      "name": "台灣總統＋立委選舉",
+      "short": "總統大選",
+      "start": "2020-01-11",
+      "react": "2020-01-13",
+      "note": "週六投票、當晚開票；蔡英文連任、民進黨國會維持過半。台股 1/13（一）反應",
+      "source": "https://www.cna.com.tw/news/firstnews/202001120021.aspx"
+    },
+    {
       "id": "ru-ua-invasion-2022",
       "type": "war",
       "name": "俄烏戰爭開打",
@@ -82,6 +102,16 @@
       "react": "2022-11-28",
       "note": "週六投票、當晚開票；同日 18 歲公民權修憲複決（未過）。台股 11/28（一）反應",
       "source": "https://www.cna.com.tw/news/aipl/202211245002.aspx"
+    },
+    {
+      "id": "tw-pres-2024",
+      "type": "election",
+      "name": "台灣總統＋立委選舉",
+      "short": "總統大選",
+      "start": "2024-01-13",
+      "react": "2024-01-15",
+      "note": "週六投票、當晚開票；賴清德當選、立法院三黨不過半。台股 1/15（一）反應",
+      "source": "https://news.tvbs.com.tw/politics/2358500"
     },
     {
       "id": "trump-putin-alaska-2025",
