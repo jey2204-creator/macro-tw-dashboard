@@ -169,12 +169,30 @@ describe('科技大會：NVIDIA GTC 主題演講', () => {
     expect(b.replace(/\r?\n /g, '')).toContain('日期待確認');
   });
 
-  it('科技大會另計上限（每年 4 筆），不佔政經事件的 10 筆', () => {
+  it('SEMICON Taiwan 開展日反應；OCP 在美國，台股隔天反應；2027 皆已公告', () => {
+    const txt = (pre: string) => GEO_EVENTS.filter((e) => e.id.startsWith(pre)).map((e) => `${e.start}~${e.end} ${e.react}${e.tentative ? ' ?' : ''}`);
+    expect(txt('semicon-')).toEqual([
+      '2023-09-06~2023-09-08 2023-09-06',
+      '2024-09-04~2024-09-06 2024-09-04',
+      '2025-09-10~2025-09-12 2025-09-10',
+      '2026-09-02~2026-09-04 2026-09-02',
+      '2027-08-18~2027-08-20 2027-08-18',
+    ]);
+    expect(txt('ocp-')).toEqual([
+      '2023-10-17~2023-10-19 2023-10-18',
+      '2024-10-15~2024-10-17 2024-10-16',
+      '2025-10-13~2025-10-16 2025-10-14',
+      '2026-10-12~2026-10-15 2026-10-13',
+      '2027-10-04~2027-10-07 2027-10-05',
+    ]);
+  });
+
+  it('科技大會另計上限（每年 6 筆），不佔政經事件的 10 筆', () => {
     const tech = (id: string, d: string) => ev({ id, type: 'tech', start: d, react: d });
     const ten = Array.from({ length: GEO_MAX_PER_YEAR }, (_, i) => ev({ id: `e${i}`, start: `2026-03-${String(i + 1).padStart(2, '0')}`, react: `2026-03-${String(i + 1).padStart(2, '0')}` }));
-    const four = [tech('t1', '2026-04-01'), tech('t2', '2026-05-01'), tech('t3', '2026-06-01'), tech('t4', '2026-07-01')];
-    expect(geoProblems([...ten, ...four])).toEqual([]);
-    expect(geoProblems([...four, tech('t5', '2026-08-01')])).toEqual(['2026 年科技大會 5 筆，超過上限 4']);
+    const six = [1, 2, 3, 4, 5, 6].map((m) => tech(`t${m}`, `2026-0${m + 3}-01`));
+    expect(geoProblems([...ten, ...six])).toEqual([]);
+    expect(geoProblems([...six, tech('t7', '2026-11-01')])).toEqual(['2026 年科技大會 7 筆，超過上限 6']);
   });
 
   it('at 沒有時區、或台北開講日晚於 react 會被檢查出來', () => {
