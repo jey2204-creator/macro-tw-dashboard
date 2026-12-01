@@ -2,7 +2,7 @@ import geoFile from '../../config/geo-events.json';
 import { addDays, daysBetween, todayInTaipei } from './dates';
 
 /**
- * 重大事件（config/geo-events.json，人工維護）：APEC、G20、川習會、關稅期限、美國選舉、戰爭轉折日（俄烏開戰、停火、和談）、關稅轉折日（2018–2019 第一次貿易戰、2025 對等關稅）、科技大會（黃仁勳在 GTC、CES、COMPUTEX 的主題演講與 TPCA 台灣電路板展，2023 年起）。
+ * 重大事件（config/geo-events.json，人工維護）：APEC、G20、川習會、關稅期限、美國選舉、戰爭轉折日（俄烏開戰、停火、和談）、關稅轉折日（2018–2019 第一次貿易戰、2025 對等關稅）、科技大會（黃仁勳在 GTC、CES、COMPUTEX 的主題演講、TPCA 台灣電路板展、SEMICON Taiwan、OCP 全球高峰會，2023 年起）。
  * 沒有公布數字 → 算不出門檻，一律不計分；一年不到 10 筆 → 不做回測、不列反應日統計。
  * 用途：①頁首事件列與行事曆訂閱（事前提醒）②跨市場對照加權 K 棒上方的 ■ 標記（事後看台股怎麼反應）。
  */
@@ -36,8 +36,8 @@ export interface GeoEvent {
 
 /** 每個日曆年最多幾筆（不含科技大會）：超過代表清單開始洗版，要先刪再加 */
 export const GEO_MAX_PER_YEAR = 10;
-/** 科技大會每年最多幾筆（GTC、CES、COMPUTEX、TPCA 各一）：另計，不擠掉政經事件 */
-export const GEO_MAX_TECH_PER_YEAR = 4;
+/** 科技大會每年最多幾筆（GTC、CES、COMPUTEX、TPCA、SEMICON、OCP 各一）：另計，不擠掉政經事件 */
+export const GEO_MAX_TECH_PER_YEAR = 6;
 
 export const GEO_EVENTS: GeoEvent[] = [...(geoFile.events as GeoEvent[])].sort((a, b) => a.start.localeCompare(b.start));
 
