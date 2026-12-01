@@ -1,5 +1,5 @@
 {
-  "note": "重大事件（頁首事件列、行事曆訂閱、跨市場對照加權 K 棒上方的 ■ 標記）。參考、不計分、不進回測（一年不到 10 筆，樣本太少）。start／end＝當地日期；react＝台股第一個能反應結果的交易日（人工填；遇休市自動順延到下一個交易日）；short＝K 棒上的文字（8 個字以內，越短越好）。歷史：2017 年起歷次川習會已回補；九合一地方選舉 2018 年起、總統大選 2016 年起已回補；關稅戰轉折 2018–2019（第一次貿易戰）、2025 已補（APEC、G20 只從 2026 年起）；科技大會 2023 年起已補（GTC、COMPUTEX 每年；CES 只放黃仁勳有演講的 2025 年起；TPCA 台灣電路板展、SEMICON Taiwan、OCP 全球高峰會每年）。人工維護：日期確定後才補，每個日曆年（以 start 計）最多 10 筆（科技大會另計，最多 6 筆），超過要先刪舊的或不重要的。type：summit 多邊峰會／bilateral 雙邊會談／election 選舉／deadline 期限／war 戰爭（開戰、停火、和談等轉折日；只放轉折，不追每天戰況）／tariff 關稅（宣布、暫緩、休兵、稅率定案等轉折日；利多利空都放）／tech 科技大會（只放黃仁勳在 GTC 聖荷西、CES、COMPUTEX 的主題演講與 TPCA、SEMICON Taiwan、OCP 展期〔展期全天、無 at；OCP 在美國，react＝台股隔天〕：start＝演講的美西日期，at＝演講開始時刻〔含時區〕，tentative＝時間是推估的）。",
+  "note": "重大事件（頁首事件列、行事曆訂閱、跨市場對照加權 K 棒上方的 ■ 標記）。參考、不計分、不進回測（一年不到 10 筆，樣本太少）。start／end＝當地日期；react＝台股第一個能反應結果的交易日（人工填；遇休市自動順延到下一個交易日）；short＝K 棒上的文字（8 個字以內，越短越好）。歷史：2017 年起歷次川習會已回補；九合一地方選舉 2018 年起、總統大選 2016 年起已回補；關稅戰轉折 2018–2019（第一次貿易戰）、2025 已補（APEC、G20 只從 2026 年起）；科技大會 2023 年起已補（GTC、COMPUTEX 每年；CES 只放黃仁勳有演講的 2025 年起；TPCA 台灣電路板展、SEMICON Taiwan、OCP 全球高峰會每年）。人工維護：日期確定後才補，每個日曆年（以 start 計）最多 10 筆（科技大會另計，最多 6 筆），超過要先刪舊的或不重要的。type：summit 多邊峰會／bilateral 雙邊會談／election 選舉／deadline 期限／war 戰爭（開戰、停火、和談等轉折日；只放轉折，不追每天戰況）／tariff 關稅（宣布、暫緩、休兵、稅率定案等轉折日；利多利空都放）／tech 科技大會（只放黃仁勳在 GTC 聖荷西、CES、COMPUTEX 的主題演講與 TPCA、SEMICON Taiwan、OCP 展期〔展期全天、無 at；OCP 在美國，react＝台股隔天〕：start＝演講的美西日期，at＝演講開始時刻〔含時區〕，tentative＝時間是推估的）。 earnings 財報（NVIDIA 每季：start＝美東公布日，at＝13:20 PT 公布時刻，react＝台股隔天；每年最多 4 筆另計；行事曆不設提醒）。",
   "events": [
     {
       "id": "tw-pres-2016",
@@ -154,6 +154,16 @@
       "source": "https://www.cna.com.tw/news/aipl/202211245002.aspx"
     },
     {
+      "id": "nvda-2023-02",
+      "type": "earnings",
+      "name": "NVIDIA 財報（FY23 Q4）",
+      "short": "NV財報",
+      "start": "2023-02-22",
+      "react": "2023-02-23",
+      "at": "2023-02-22T13:20:00-08:00",
+      "note": "美股盤後 13:20 PT 公布、14:00 PT 法說；台股隔天反應"
+    },
+    {
       "id": "gtc-2023",
       "type": "tech",
       "name": "黃仁勳 GTC 主題演講",
@@ -165,6 +175,16 @@
       "source": "https://nvidianews.nvidia.com/news/nvidia-gtc-2023-to-feature-latest-advances-in-ai-computing-systems-generative-ai-industrial-metaverse-robotics-keynote-by-jensen-huang-talks-by-openai-deepmind-founders"
     },
     {
+      "id": "nvda-2023-05",
+      "type": "earnings",
+      "name": "NVIDIA 財報（FY24 Q1）",
+      "short": "NV財報",
+      "start": "2023-05-24",
+      "react": "2023-05-25",
+      "at": "2023-05-24T13:20:00-07:00",
+      "note": "美股盤後 13:20 PT 公布、14:00 PT 法說；台股隔天反應；財測大幅上調，AI 行情起點"
+    },
+    {
       "id": "computex-2023",
       "type": "tech",
       "name": "黃仁勳 COMPUTEX 主題演講",
@@ -174,6 +194,16 @@
       "at": "2023-05-29T11:00:00+08:00",
       "note": "南港展覽館，展期 5/30–6/2；台股盤中開講；發表 DGX GH200、MGX",
       "source": "https://unikoshardware.com/2023/05/nvidia-ceo-computex-2023-keynote-pr.html"
+    },
+    {
+      "id": "nvda-2023-08",
+      "type": "earnings",
+      "name": "NVIDIA 財報（FY24 Q2）",
+      "short": "NV財報",
+      "start": "2023-08-23",
+      "react": "2023-08-24",
+      "at": "2023-08-23T13:20:00-07:00",
+      "note": "美股盤後 13:20 PT 公布、14:00 PT 法說；台股隔天反應"
     },
     {
       "id": "semicon-2023",
@@ -209,6 +239,16 @@
       "source": "https://www.cna.com.tw/news/afe/202310250048.aspx"
     },
     {
+      "id": "nvda-2023-11",
+      "type": "earnings",
+      "name": "NVIDIA 財報（FY24 Q3）",
+      "short": "NV財報",
+      "start": "2023-11-21",
+      "react": "2023-11-22",
+      "at": "2023-11-21T13:20:00-08:00",
+      "note": "美股盤後 13:20 PT 公布、14:00 PT 法說；台股隔天反應；週二（感恩節週）"
+    },
+    {
       "id": "tw-pres-2024",
       "type": "election",
       "name": "台灣總統＋立委選舉",
@@ -217,6 +257,16 @@
       "react": "2024-01-15",
       "note": "週六投票、當晚開票；賴清德當選、立法院三黨不過半。台股 1/15（一）反應",
       "source": "https://news.tvbs.com.tw/politics/2358500"
+    },
+    {
+      "id": "nvda-2024-02",
+      "type": "earnings",
+      "name": "NVIDIA 財報（FY24 Q4）",
+      "short": "NV財報",
+      "start": "2024-02-21",
+      "react": "2024-02-22",
+      "at": "2024-02-21T13:20:00-08:00",
+      "note": "美股盤後 13:20 PT 公布、14:00 PT 法說；台股隔天反應"
     },
     {
       "id": "gtc-2024",
@@ -230,6 +280,16 @@
       "source": "https://nvidianews.nvidia.com/news/see-the-future-at-gtc-2024-nvidias-jensen-huang-to-unveil-latest-breakthroughs-in-accelerated-computing-generative-aiand-robotics"
     },
     {
+      "id": "nvda-2024-05",
+      "type": "earnings",
+      "name": "NVIDIA 財報（FY25 Q1）",
+      "short": "NV財報",
+      "start": "2024-05-22",
+      "react": "2024-05-23",
+      "at": "2024-05-22T13:20:00-07:00",
+      "note": "美股盤後 13:20 PT 公布、14:00 PT 法說；台股隔天反應；宣布 1 拆 10"
+    },
+    {
       "id": "computex-2024",
       "type": "tech",
       "name": "黃仁勳 COMPUTEX 主題演講",
@@ -238,6 +298,16 @@
       "react": "2024-06-03",
       "at": "2024-06-02T19:00:00+08:00",
       "note": "台大體育館（週日晚上），展期 6/4–7；公布 Rubin 路線圖，台股 6/3 反應"
+    },
+    {
+      "id": "nvda-2024-08",
+      "type": "earnings",
+      "name": "NVIDIA 財報（FY25 Q2）",
+      "short": "NV財報",
+      "start": "2024-08-28",
+      "react": "2024-08-29",
+      "at": "2024-08-28T13:20:00-07:00",
+      "note": "美股盤後 13:20 PT 公布、14:00 PT 法說；台股隔天反應"
     },
     {
       "id": "semicon-2024",
@@ -272,6 +342,16 @@
       "source": "https://www.ctee.com.tw/news/20241023701155-431202"
     },
     {
+      "id": "nvda-2024-11",
+      "type": "earnings",
+      "name": "NVIDIA 財報（FY25 Q3）",
+      "short": "NV財報",
+      "start": "2024-11-20",
+      "react": "2024-11-21",
+      "at": "2024-11-20T13:20:00-08:00",
+      "note": "美股盤後 13:20 PT 公布、14:00 PT 法說；台股隔天反應"
+    },
+    {
       "id": "ces-2025",
       "type": "tech",
       "name": "黃仁勳 CES 主題演講",
@@ -281,6 +361,16 @@
       "at": "2025-01-06T18:30:00-08:00",
       "note": "拉斯維加斯，CES 展期 1/7–10；台北 1/7 10:30 開講（台股盤中）；發表 RTX 50 系列、Cosmos",
       "source": "https://ces.tech/press-releases/nvidia-ceo-jensen-huang-to-deliver-ces-2025-keynote"
+    },
+    {
+      "id": "nvda-2025-02",
+      "type": "earnings",
+      "name": "NVIDIA 財報（FY25 Q4）",
+      "short": "NV財報",
+      "start": "2025-02-26",
+      "react": "2025-02-27",
+      "at": "2025-02-26T13:20:00-08:00",
+      "note": "美股盤後 13:20 PT 公布、14:00 PT 法說；台股隔天反應"
     },
     {
       "id": "gtc-2025",
@@ -335,6 +425,16 @@
       "source": "https://www.cio.com.tw/87024/"
     },
     {
+      "id": "nvda-2025-05",
+      "type": "earnings",
+      "name": "NVIDIA 財報（FY26 Q1）",
+      "short": "NV財報",
+      "start": "2025-05-28",
+      "react": "2025-05-29",
+      "at": "2025-05-28T13:20:00-07:00",
+      "note": "美股盤後 13:20 PT 公布、14:00 PT 法說；台股隔天反應"
+    },
+    {
       "id": "us-tariff-taiwan-20-2025-08",
       "type": "tariff",
       "name": "對等關稅調整，台灣暫定 20%",
@@ -353,6 +453,16 @@
       "react": "2025-08-18",
       "note": "台北 8/16 凌晨，會談約 3 小時；未達成停火協議",
       "source": "https://www.twreporter.org/a/hello-world-2025-08-16"
+    },
+    {
+      "id": "nvda-2025-08",
+      "type": "earnings",
+      "name": "NVIDIA 財報（FY26 Q2）",
+      "short": "NV財報",
+      "start": "2025-08-27",
+      "react": "2025-08-28",
+      "at": "2025-08-27T13:20:00-07:00",
+      "note": "美股盤後 13:20 PT 公布、14:00 PT 法說；台股隔天反應"
     },
     {
       "id": "semicon-2025",
@@ -396,6 +506,16 @@
       "source": "https://www.ctee.com.tw/news/20251030700993-430801"
     },
     {
+      "id": "nvda-2025-11",
+      "type": "earnings",
+      "name": "NVIDIA 財報（FY26 Q3）",
+      "short": "NV財報",
+      "start": "2025-11-19",
+      "react": "2025-11-20",
+      "at": "2025-11-19T13:20:00-08:00",
+      "note": "美股盤後 13:20 PT 公布、14:00 PT 法說；台股隔天反應"
+    },
+    {
       "id": "ces-2026",
       "type": "tech",
       "name": "黃仁勳 CES 主題演講",
@@ -405,6 +525,17 @@
       "at": "2026-01-05T13:00:00-08:00",
       "note": "拉斯維加斯，CES 展期 1/6–9；台北 1/6 05:00 開講，約 90 分鐘",
       "source": "https://www.engadget.com/computing/how-to-watch-the-nvidia-ces-2026-presentation-live-130028065.html"
+    },
+    {
+      "id": "nvda-2026-02",
+      "type": "earnings",
+      "name": "NVIDIA 財報（FY26 Q4）",
+      "short": "NV財報",
+      "start": "2026-02-25",
+      "react": "2026-02-26",
+      "at": "2026-02-25T13:20:00-08:00",
+      "note": "美股盤後 13:20 PT 公布、14:00 PT 法說；台股隔天反應；營收 681 億美元",
+      "source": "https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Announces-Financial-Results-for-Fourth-Quarter-and-Fiscal-2026/default.aspx"
     },
     {
       "id": "gtc-2026",
@@ -429,6 +560,17 @@
       "source": "https://www.twreporter.org/a/hello-world-2026-05-15"
     },
     {
+      "id": "nvda-2026-05",
+      "type": "earnings",
+      "name": "NVIDIA 財報（FY27 Q1）",
+      "short": "NV財報",
+      "start": "2026-05-20",
+      "react": "2026-05-21",
+      "at": "2026-05-20T13:20:00-07:00",
+      "note": "美股盤後 13:20 PT 公布、14:00 PT 法說；台股隔天反應；營收 816 億美元；股利調到每季 0.25 美元",
+      "source": "https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Announces-Financial-Results-for-First-Quarter-Fiscal-2027/default.aspx"
+    },
+    {
       "id": "computex-2026",
       "type": "tech",
       "name": "黃仁勳 COMPUTEX 主題演講",
@@ -438,6 +580,17 @@
       "at": "2026-06-01T11:00:00+08:00",
       "note": "台北流行音樂中心（GTC Taipei），展期 6/2–5；台股盤中開講",
       "source": "https://ec.ltn.com.tw/article/breakingnews/5411021"
+    },
+    {
+      "id": "nvda-2026-08",
+      "type": "earnings",
+      "name": "NVIDIA 財報（FY27 Q2）",
+      "short": "NV財報",
+      "start": "2026-08-26",
+      "react": "2026-08-27",
+      "at": "2026-08-26T13:20:00-07:00",
+      "note": "美股盤後 13:20 PT 公布、14:00 PT 法說；台股隔天反應；營收 962 億美元",
+      "source": "https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Announces-Financial-Results-for-Second-Quarter-Fiscal-2027/default.aspx"
     },
     {
       "id": "semicon-2026",
@@ -516,6 +669,17 @@
       "source": "https://www.news.cn/world/20261112/e9ed7534696e442a84cc3634c7161414/c.html"
     },
     {
+      "id": "nvda-2026-11",
+      "type": "earnings",
+      "name": "NVIDIA 財報（FY27 Q3）",
+      "short": "NV財報",
+      "start": "2026-11-17",
+      "react": "2026-11-18",
+      "at": "2026-11-17T13:20:00-08:00",
+      "note": "美股盤後 13:20 PT 公布、14:00 PT 法說；台股隔天反應；週二；黃仁勳 11/12 辭任後首份財報，代理 CEO Kress；營收 1,158 億美元",
+      "source": "https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Announces-Financial-Results-for-Third-Quarter-Fiscal-2027/default.aspx"
+    },
+    {
       "id": "apec-2026",
       "type": "summit",
       "name": "APEC 領袖會議（深圳）",
@@ -555,7 +719,7 @@
       "start": "2027-01-06",
       "end": "2027-01-09",
       "react": "2027-01-07",
-      "note": "黃仁勳是否演講、時間都還沒公布（2025、2026 都在開展前一天）；公布後改成演講時間",
+      "note": "黃仁勳已於 2026/11/12 辭任 CEO，NVIDIA 是否有主題演講未公布（2025、2026 都在開展前一天）；公布後改成演講時間",
       "source": "https://www.ces.tech/About-CES.aspx"
     },
     {
@@ -569,27 +733,38 @@
       "source": "https://www.chinatimes.com/realtimenews/20261109001759-260409"
     },
     {
+      "id": "nvda-2027-02",
+      "type": "earnings",
+      "name": "NVIDIA 財報（FY27 Q4）",
+      "short": "NV財報",
+      "start": "2027-02-24",
+      "react": "2027-02-25",
+      "at": "2027-02-24T13:20:00-08:00",
+      "note": "美股盤後 13:20 PT 公布、14:00 PT 法說；台股隔天反應；日期未公布：依往年 2 月最後一週週三推估；本季多一週",
+      "tentative": true
+    },
+    {
       "id": "gtc-2027",
       "type": "tech",
-      "name": "黃仁勳 GTC 主題演講",
+      "name": "NVIDIA GTC 主題演講",
       "short": "GTC",
       "start": "2027-03-15",
       "react": "2027-03-16",
       "at": "2027-03-15T11:00:00-07:00",
       "tentative": true,
-      "note": "聖荷西 3/15–18（工作坊 3/14 起）；演講日期與時間官方未公布，依 2026 年慣例（大會首日週一 11:00 PT）推估＝台北 3/16（二）02:00；公布後更新",
+      "note": "聖荷西 3/15–18（工作坊 3/14 起）；黃仁勳已於 2026/11/12 辭任 CEO，2027 由誰主講、時間都未公布；依往年首日週一 11:00 PT 推估＝台北 3/16（二）02:00",
       "source": "https://www.nvidia.com/en-us/gtc/faq/"
     },
     {
       "id": "computex-2027",
       "type": "tech",
-      "name": "黃仁勳 COMPUTEX 主題演講",
+      "name": "NVIDIA COMPUTEX 主題演講",
       "short": "電腦展",
       "start": "2027-05-31",
       "react": "2027-05-31",
       "at": "2027-05-31T11:00:00+08:00",
       "tentative": true,
-      "note": "COMPUTEX 2027 展期 6/1–4 已公布；黃仁勳演講還沒公布，依 2025、2026 慣例（開展前一天週一 11:00）推估；公布後更新",
+      "note": "COMPUTEX 2027 展期 6/1–4 已公布；黃仁勳已於 2026/11/12 辭任 CEO，NVIDIA 是否演講、由誰主講都未公布；依往年開展前一天週一 11:00 推估",
       "source": "https://cna.com.tw/news/afe/202609220199.aspx"
     },
     {

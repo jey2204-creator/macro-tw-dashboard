@@ -3,6 +3,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildIcs } from '../scripts/fetch-data/writeIcs';
 import { EventsBar } from '../src/components/EventsBar';
+import { todayInTaipei } from '../src/shared/dates';
 import {
   GEO_EVENTS,
   GEO_MAX_PER_YEAR,
@@ -147,7 +148,7 @@ describe('科技大會：NVIDIA GTC 主題演講', () => {
       '2026-06-01 2026-06-01 台北 06/01（一）11:00',
       '2027-05-31 2027-05-31 台北 05/31（一）11:00（預估）',
     ]);
-    expect(GEO_EVENTS.filter((e) => e.tentative).map((e) => e.id)).toEqual(['gtc-2027', 'computex-2027', 'tpca-2027']);
+    expect(GEO_EVENTS.filter((e) => e.tentative).map((e) => e.id)).toEqual(['nvda-2027-02', 'gtc-2027', 'computex-2027', 'tpca-2027']);
   });
 
   it('TPCA 台灣電路板展：展期全天、開展日即反應日；2027 日期待確認', () => {
@@ -185,6 +186,30 @@ describe('科技大會：NVIDIA GTC 主題演講', () => {
       '2026-10-12~2026-10-15 2026-10-13',
       '2027-10-04~2027-10-07 2027-10-05',
     ]);
+  });
+
+  it('NVIDIA 財報：每季一筆、13:20 PT 公布＝台北清晨、台股隔天反應；行事曆不設提醒', () => {
+    const n = GEO_EVENTS.filter((e) => e.type === 'earnings');
+    expect(n).toHaveLength(17);
+    expect(n.every((e) => e.id.startsWith('nvda-') && e.at)).toBe(true);
+    expect(geoAtText(n.find((e) => e.id === 'nvda-2026-11')!)).toBe('台北 11/18（三）05:20');
+    expect(geoAtText(n.find((e) => e.id === 'nvda-2026-08')!)).toBe('台北 08/27（四）04:20');
+    expect(geoAtText(n.find((e) => e.id === 'nvda-2027-02')!)).toBe('台北 02/25（四）05:20（預估）');
+    for (const e of n) expect(todayInTaipei(new Date(e.at!))).toBe(e.react);
+    const ics = buildIcs({ summary: null, calendar: null, now: at('2027-02-10T09:00:00') });
+    const b = ics.split('BEGIN:VEVENT').find((x) => x.includes('UID:geo-nvda-2027-02@'))!;
+    expect(b).toContain('DTSTART:20270224T212000Z');
+    expect(b).not.toContain('VALARM');
+    expect(b).toContain('📊');
+    render(<EventsBar regime={{ score: 0, signal: 'neutral', items: [] } as unknown as Regime} outlooks={{}} now={at('2027-02-20T09:00:00')} onSelect={() => {}} />);
+    expect(screen.getByText(/NVIDIA 財報（FY27 Q4）/).closest('button')!.textContent).toContain('📊');
+  });
+
+  it('財報每年上限 4 筆另計', () => {
+    const er = (id: string, d: string) => ev({ id, type: 'earnings', start: d, react: d });
+    const four = [2, 5, 8, 11].map((m) => er(`n${m}`, `2026-${String(m).padStart(2, '0')}-20`));
+    expect(geoProblems(four)).toEqual([]);
+    expect(geoProblems([...four, er('n12', '2026-12-20')])).toEqual(['2026 年財報 5 筆，超過上限 4']);
   });
 
   it('科技大會另計上限（每年 6 筆），不佔政經事件的 10 筆', () => {
