@@ -121,7 +121,7 @@ describe('關稅轉折日', () => {
 
 describe('科技大會：NVIDIA GTC 主題演講', () => {
   it('2023–2027 五場；台北開講時間與台股反應日', () => {
-    const gtc = GEO_EVENTS.filter((e) => e.type === 'tech');
+    const gtc = GEO_EVENTS.filter((e) => e.id.startsWith('gtc-'));
     expect(gtc.map((e) => `${e.start} ${e.short} ${e.react} ${geoAtText(e)}`)).toEqual([
       '2023-03-21 GTC 2023-03-22 台北 03/21（二）23:00',
       '2024-03-18 GTC 2024-03-19 台北 03/19（二）04:00',
@@ -131,6 +131,30 @@ describe('科技大會：NVIDIA GTC 主題演講', () => {
     ]);
     // 只有 2027 是推估
     expect(gtc.filter((e) => e.tentative).map((e) => e.id)).toEqual(['gtc-2027']);
+  });
+
+  it('CES（2025 起，黃仁勳有演講的年份）與 COMPUTEX：台北開講時間與台股反應日', () => {
+    const txt = (pre: string) => GEO_EVENTS.filter((e) => e.id.startsWith(pre)).map((e) => `${e.start} ${e.react} ${geoAtText(e) ?? '無時刻'}`);
+    expect(txt('ces-')).toEqual([
+      '2025-01-06 2025-01-07 台北 01/07（二）10:30',
+      '2026-01-05 2026-01-06 台北 01/06（二）05:00',
+      '2027-01-06 2027-01-07 無時刻',
+    ]);
+    expect(txt('computex-')).toEqual([
+      '2023-05-29 2023-05-29 台北 05/29（一）11:00',
+      '2024-06-02 2024-06-03 台北 06/02（日）19:00',
+      '2025-05-19 2025-05-19 台北 05/19（一）11:00',
+      '2026-06-01 2026-06-01 台北 06/01（一）11:00',
+      '2027-05-31 2027-05-31 台北 05/31（一）11:00（預估）',
+    ]);
+    expect(GEO_EVENTS.filter((e) => e.tentative).map((e) => e.id)).toEqual(['gtc-2027', 'computex-2027']);
+  });
+
+  it('科技大會另計上限（每年 3 筆），不佔政經事件的 10 筆', () => {
+    const tech = (id: string, d: string) => ev({ id, type: 'tech', start: d, react: d });
+    const ten = Array.from({ length: GEO_MAX_PER_YEAR }, (_, i) => ev({ id: `e${i}`, start: `2026-03-${String(i + 1).padStart(2, '0')}`, react: `2026-03-${String(i + 1).padStart(2, '0')}` }));
+    expect(geoProblems([...ten, tech('t1', '2026-04-01'), tech('t2', '2026-05-01'), tech('t3', '2026-06-01')])).toEqual([]);
+    expect(geoProblems([tech('t1', '2026-04-01'), tech('t2', '2026-05-01'), tech('t3', '2026-06-01'), tech('t4', '2026-07-01')])).toEqual(['2026 年科技大會 4 筆，超過上限 3']);
   });
 
   it('at 沒有時區、或台北開講日晚於 react 會被檢查出來', () => {
