@@ -154,7 +154,7 @@ function GeoRow({ g, now }: { g: GeoEvent; now: Date }) {
             {geoIcon(g)} {g.name}
             <span className="muted">｜{GEO_TYPE_TEXT[g.type]}</span>
           </span>
-          <span className="ev-when num">{atText ?? geoWhenText(g)}</span>
+          <span className="ev-when num">{atText ?? `${geoWhenText(g)}${g.tentative ? '（待確認）' : ''}`}</span>
         </span>
         <span className="ev-impact small">
           <span className="muted">不計分{g.note ? `｜${g.note}` : ''}</span>

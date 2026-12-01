@@ -129,7 +129,7 @@ export function buildIcs(opts: {
       ...(g.at
         ? [`DTSTART:${stamp(new Date(g.at).toISOString())}`, 'DURATION:PT2H']
         : [`DTSTART;VALUE=DATE:${g.start.replace(/-/g, '')}`, `DTEND;VALUE=DATE:${addDays(geoEnd(g), 1).replace(/-/g, '')}`]),
-      `SUMMARY:${esc(`${geoIcon(g)} ${g.name}${g.tentative ? '（時間預估）' : ''}`)}`,
+      `SUMMARY:${esc(`${geoIcon(g)} ${g.name}${g.tentative ? (g.at ? '（時間預估）' : '（日期待確認）') : ''}`)}`,
       `DESCRIPTION:${esc(desc.join('\n'))}`,
       `URL:${g.source ?? SITE}`,
       ...(g.at ? ['BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(`${g.name} 30 分鐘後開始`)}`, 'TRIGGER:-PT30M', 'END:VALARM'] : []),
