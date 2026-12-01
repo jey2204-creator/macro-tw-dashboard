@@ -1132,7 +1132,7 @@ export function CrossMarketPanel({ version, themeKey, mas, onMas, calendar = nul
                             {r.event.name}
                           </button>
                         )}
-                        {(r.event.type === 'war' || r.event.type === 'tariff') && <span className="cm-geo-tag">{GEO_TYPE_TEXT[r.event.type]}</span>}
+                        {(r.event.type === 'war' || r.event.type === 'tariff' || r.event.type === 'tech') && <span className="cm-geo-tag">{GEO_TYPE_TEXT[r.event.type]}</span>}
                         <span className="muted num cm-geo-when">
                           {r.event.start.slice(0, 4)}/{geoSpanText(r.event)}
                           {r.day === null ? '｜尚未發生' : ` → ${r.day.slice(5).replace('-', '/')}`}

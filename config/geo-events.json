@@ -1,5 +1,5 @@
 {
-  "note": "重大事件（頁首事件列、行事曆訂閱、跨市場對照加權 K 棒上方的 ■ 標記）。參考、不計分、不進回測（一年不到 10 筆，樣本太少）。start／end＝當地日期；react＝台股第一個能反應結果的交易日（人工填；遇休市自動順延到下一個交易日）；short＝K 棒上的文字（8 個字以內，越短越好）。歷史：2017 年起歷次川習會已回補；九合一地方選舉 2018 年起、總統大選 2016 年起已回補；關稅戰轉折 2018–2019（第一次貿易戰）、2025 已補（APEC、G20 只從 2026 年起）。人工維護：日期確定後才補，每個日曆年（以 start 計）最多 10 筆，超過要先刪舊的或不重要的。type：summit 多邊峰會／bilateral 雙邊會談／election 選舉／deadline 期限／war 戰爭（開戰、停火、和談等轉折日；只放轉折，不追每天戰況）／tariff 關稅（宣布、暫緩、休兵、稅率定案等轉折日；利多利空都放）。",
+  "note": "重大事件（頁首事件列、行事曆訂閱、跨市場對照加權 K 棒上方的 ■ 標記）。參考、不計分、不進回測（一年不到 10 筆，樣本太少）。start／end＝當地日期；react＝台股第一個能反應結果的交易日（人工填；遇休市自動順延到下一個交易日）；short＝K 棒上的文字（8 個字以內，越短越好）。歷史：2017 年起歷次川習會已回補；九合一地方選舉 2018 年起、總統大選 2016 年起已回補；關稅戰轉折 2018–2019（第一次貿易戰）、2025 已補（APEC、G20 只從 2026 年起）；NVIDIA GTC 主題演講 2023 年起已補。人工維護：日期確定後才補，每個日曆年（以 start 計）最多 10 筆，超過要先刪舊的或不重要的。type：summit 多邊峰會／bilateral 雙邊會談／election 選舉／deadline 期限／war 戰爭（開戰、停火、和談等轉折日；只放轉折，不追每天戰況）／tariff 關稅（宣布、暫緩、休兵、稅率定案等轉折日；利多利空都放）／tech 科技大會（只放 NVIDIA GTC 聖荷西主題演講：start＝演講的美西日期，at＝演講開始時刻〔含時區〕，tentative＝時間是推估的）。",
   "events": [
     {
       "id": "tw-pres-2016",
@@ -154,6 +154,17 @@
       "source": "https://www.cna.com.tw/news/aipl/202211245002.aspx"
     },
     {
+      "id": "gtc-2023",
+      "type": "tech",
+      "name": "NVIDIA GTC 主題演講（黃仁勳）",
+      "short": "GTC",
+      "start": "2023-03-21",
+      "react": "2023-03-22",
+      "at": "2023-03-21T08:00:00-07:00",
+      "note": "線上大會 3/20–23；台北 3/21 23:00 開講，台股 3/22 反應；發表 DGX Cloud、H100 NVL、cuLitho",
+      "source": "https://nvidianews.nvidia.com/news/nvidia-gtc-2023-to-feature-latest-advances-in-ai-computing-systems-generative-ai-industrial-metaverse-robotics-keynote-by-jensen-huang-talks-by-openai-deepmind-founders"
+    },
+    {
       "id": "tw-pres-2024",
       "type": "election",
       "name": "台灣總統＋立委選舉",
@@ -162,6 +173,28 @@
       "react": "2024-01-15",
       "note": "週六投票、當晚開票；賴清德當選、立法院三黨不過半。台股 1/15（一）反應",
       "source": "https://news.tvbs.com.tw/politics/2358500"
+    },
+    {
+      "id": "gtc-2024",
+      "type": "tech",
+      "name": "NVIDIA GTC 主題演講（黃仁勳）",
+      "short": "GTC",
+      "start": "2024-03-18",
+      "react": "2024-03-19",
+      "at": "2024-03-18T13:00:00-07:00",
+      "note": "聖荷西 3/18–21（首次移師 SAP Center）；台北 3/19 04:00 開講；發表 Blackwell（B200、GB200 NVL72）",
+      "source": "https://nvidianews.nvidia.com/news/see-the-future-at-gtc-2024-nvidias-jensen-huang-to-unveil-latest-breakthroughs-in-accelerated-computing-generative-aiand-robotics"
+    },
+    {
+      "id": "gtc-2025",
+      "type": "tech",
+      "name": "NVIDIA GTC 主題演講（黃仁勳）",
+      "short": "GTC",
+      "start": "2025-03-18",
+      "react": "2025-03-19",
+      "at": "2025-03-18T10:00:00-07:00",
+      "note": "聖荷西 3/17–21；台北 3/19 01:00 開講；發表 Blackwell Ultra 與 Vera Rubin 路線圖",
+      "source": "https://nvidianews.nvidia.com/news/nvidia-ceo-jensen-huang-and-industry-visionaries-to-unveil-whats-next-in-ai-at-gtc-2025"
     },
     {
       "id": "us-reciprocal-tariff-2025-04",
@@ -222,6 +255,17 @@
       "react": "2025-10-30",
       "note": "APEC 場邊，台北 10:00～11:55；芬太尼關稅 20%→10%、中方暫緩稀土管制一年、恢復採購黃豆",
       "source": "https://www.ctee.com.tw/news/20251030700993-430801"
+    },
+    {
+      "id": "gtc-2026",
+      "type": "tech",
+      "name": "NVIDIA GTC 主題演講（黃仁勳）",
+      "short": "GTC",
+      "start": "2026-03-16",
+      "react": "2026-03-17",
+      "at": "2026-03-16T11:00:00-07:00",
+      "note": "聖荷西 3/16–19；台北 3/17 02:00 開講；官網直播、免註冊",
+      "source": "https://nvidianews.nvidia.com/news/nvidia-ceo-jensen-huang-and-global-technology-leaders-to-showcase-age-of-ai-at-gtc-2026"
     },
     {
       "id": "trump-xi-beijing-2026",
@@ -318,6 +362,18 @@
       "react": "2027-01-11",
       "note": "24% 加徵關稅暫停、301 豁免、稀土管制豁免同日到期；留意是否再延長",
       "source": "https://www.chinatimes.com/realtimenews/20261109001759-260409"
+    },
+    {
+      "id": "gtc-2027",
+      "type": "tech",
+      "name": "NVIDIA GTC 主題演講（黃仁勳）",
+      "short": "GTC",
+      "start": "2027-03-15",
+      "react": "2027-03-16",
+      "at": "2027-03-15T11:00:00-07:00",
+      "tentative": true,
+      "note": "聖荷西 3/15–18（工作坊 3/14 起）；演講日期與時間官方未公布，依 2026 年慣例（大會首日週一 11:00 PT）推估＝台北 3/16（二）02:00；公布後更新",
+      "source": "https://www.nvidia.com/en-us/gtc/faq/"
     }
   ]
 }

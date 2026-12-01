@@ -3,7 +3,7 @@ import path from 'node:path';
 import { outlookPlain, rangeText } from '../../src/lib/outlookText';
 import type { CalendarFile } from '../../src/shared/calendar';
 import { addDays, todayInTaipei } from '../../src/shared/dates';
-import { GEO_EVENTS, GEO_TYPE_TEXT, geoEnd, type GeoEvent } from '../../src/shared/geoEvents';
+import { GEO_EVENTS, GEO_TYPE_TEXT, geoAtText, geoEnd, geoIcon, type GeoEvent } from '../../src/shared/geoEvents';
 import { HOLIDAYS, holidayHint, holidayId, holidaySpans, holidayTitle, type HolidaySpan } from '../../src/shared/marketHolidays';
 import { eventRange, outlooksFor } from '../../src/shared/outlook';
 import { computeRegime, SIGNAL_LABEL } from '../../src/shared/regime';
@@ -16,7 +16,8 @@ import type { SummaryFile } from '../../src/shared/types';
  * 美國事件公布前 30 分鐘提醒；台灣事件（不計分）不設提醒，只列在行事曆上。
  * 參考事件（ADP、密大初值、零售銷售、美股財報季開跑）：不計分、不設提醒。
  * Fed「升息滿 120 天」等不需公布就會改變判斷的日子也列入。
- * 重大事件（config/geo-events.json：APEC、G20、川習會、關稅期限、選舉）以全天事件列入，不計分、不設提醒。
+ * 重大事件（config/geo-events.json：APEC、G20、川習會、關稅期限、選舉）以全天事件列入，不計分、不設提醒；
+ * 有固定開始時刻的（at，例：GTC 主題演講）改列定時事件（2 小時），開始前 30 分鐘提醒。
  * 美股／台股休市與美股提早收盤（config/market-holidays.json）以全天事件列入（當地日期），不計分、不設提醒。
  */
 
@@ -118,16 +119,20 @@ export function buildIcs(opts: {
     if (geoEnd(g) < from) continue;
     const desc = [`重大事件（${GEO_TYPE_TEXT[g.type]}）：僅供參考，不計入網站總分。日期為當地日期。`];
     if (g.note) desc.push(g.note);
+    const atText = geoAtText(g);
+    if (atText) desc.splice(1, 0, `開始：${atText}`);
     desc.push(`台股首個反應交易日（預估）：${g.react}`, `人工清單｜${SITE}`);
     lines.push(
       'BEGIN:VEVENT',
       `UID:geo-${g.id}@macro-tw-dashboard`,
       `DTSTAMP:${dtstamp}`,
-      `DTSTART;VALUE=DATE:${g.start.replace(/-/g, '')}`,
-      `DTEND;VALUE=DATE:${addDays(geoEnd(g), 1).replace(/-/g, '')}`,
-      `SUMMARY:${esc(`🌐 ${g.name}`)}`,
+      ...(g.at
+        ? [`DTSTART:${stamp(new Date(g.at).toISOString())}`, 'DURATION:PT2H']
+        : [`DTSTART;VALUE=DATE:${g.start.replace(/-/g, '')}`, `DTEND;VALUE=DATE:${addDays(geoEnd(g), 1).replace(/-/g, '')}`]),
+      `SUMMARY:${esc(`${geoIcon(g)} ${g.name}${g.tentative ? '（時間預估）' : ''}`)}`,
       `DESCRIPTION:${esc(desc.join('\n'))}`,
       `URL:${g.source ?? SITE}`,
+      ...(g.at ? ['BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(`${g.name} 30 分鐘後開始`)}`, 'TRIGGER:-PT30M', 'END:VALARM'] : []),
       'END:VEVENT',
     );
   }
