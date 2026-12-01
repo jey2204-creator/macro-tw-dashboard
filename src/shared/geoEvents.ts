@@ -2,17 +2,17 @@ import geoFile from '../../config/geo-events.json';
 import { addDays, daysBetween, todayInTaipei } from './dates';
 
 /**
- * 重大事件（config/geo-events.json，人工維護）：APEC、G20、川習會、關稅期限、美國選舉、戰爭轉折日（俄烏開戰、停火、和談）、關稅轉折日（2018–2019 第一次貿易戰、2025 對等關稅）、科技大會（黃仁勳在 GTC、CES、COMPUTEX 的主題演講、TPCA 台灣電路板展、SEMICON Taiwan、OCP 全球高峰會，2023 年起）。
+ * 重大事件（config/geo-events.json，人工維護）：APEC、G20、川習會、關稅期限、美國選舉、戰爭轉折日（俄烏開戰、停火、和談）、關稅轉折日（2018–2019 第一次貿易戰、2025 對等關稅）、科技大會（黃仁勳在 GTC、CES、COMPUTEX 的主題演講、TPCA 台灣電路板展、SEMICON Taiwan、OCP 全球高峰會，2023 年起）、NVIDIA 財報（2023 年起每季）。
  * 沒有公布數字 → 算不出門檻，一律不計分；一年不到 10 筆 → 不做回測、不列反應日統計。
  * 用途：①頁首事件列與行事曆訂閱（事前提醒）②跨市場對照加權 K 棒上方的 ■ 標記（事後看台股怎麼反應）。
  */
 
-export type GeoType = 'summit' | 'bilateral' | 'election' | 'deadline' | 'war' | 'tariff' | 'tech';
+export type GeoType = 'summit' | 'bilateral' | 'election' | 'deadline' | 'war' | 'tariff' | 'tech' | 'earnings';
 
-export const GEO_TYPE_TEXT: Record<GeoType, string> = { summit: '峰會', bilateral: '雙邊會談', election: '選舉', deadline: '期限', war: '戰爭', tariff: '關稅', tech: '科技大會' };
+export const GEO_TYPE_TEXT: Record<GeoType, string> = { summit: '峰會', bilateral: '雙邊會談', election: '選舉', deadline: '期限', war: '戰爭', tariff: '關稅', tech: '科技大會', earnings: '財報' };
 
-/** 事件列／行事曆的圖示：科技大會用 🎤，其餘 🌐 */
-export const geoIcon = (e: Pick<GeoEvent, 'type'>): string => (e.type === 'tech' ? '🎤' : '🌐');
+/** 事件列／行事曆的圖示：科技大會 🎤、財報 📊，其餘 🌐 */
+export const geoIcon = (e: Pick<GeoEvent, 'type'>): string => (e.type === 'tech' ? '🎤' : e.type === 'earnings' ? '📊' : '🌐');
 
 export interface GeoEvent {
   id: string;
@@ -38,6 +38,8 @@ export interface GeoEvent {
 export const GEO_MAX_PER_YEAR = 10;
 /** 科技大會每年最多幾筆（GTC、CES、COMPUTEX、TPCA、SEMICON、OCP 各一）：另計，不擠掉政經事件 */
 export const GEO_MAX_TECH_PER_YEAR = 6;
+/** 財報每年最多幾筆（NVIDIA 一季一次）：另計 */
+export const GEO_MAX_EARNINGS_PER_YEAR = 4;
 
 export const GEO_EVENTS: GeoEvent[] = [...(geoFile.events as GeoEvent[])].sort((a, b) => a.start.localeCompare(b.start));
 
@@ -50,6 +52,7 @@ export function geoProblems(events: readonly GeoEvent[] = GEO_EVENTS): string[] 
   const ids = new Set<string>();
   const perYear = new Map<string, number>();
   const techPerYear = new Map<string, number>();
+  const earnPerYear = new Map<string, number>();
   for (const e of events) {
     if (ids.has(e.id)) out.push(`${e.id}：id 重複`);
     ids.add(e.id);
@@ -64,10 +67,11 @@ export function geoProblems(events: readonly GeoEvent[] = GEO_EVENTS): string[] 
     }
     if ([...e.short].length > 8) out.push(`${e.id}：short 超過 8 個字`);
     const y = e.start.slice(0, 4);
-    const bucket = e.type === 'tech' ? techPerYear : perYear;
+    const bucket = e.type === 'tech' ? techPerYear : e.type === 'earnings' ? earnPerYear : perYear;
     bucket.set(y, (bucket.get(y) ?? 0) + 1);
   }
   for (const [y, n] of perYear) if (n > GEO_MAX_PER_YEAR) out.push(`${y} 年 ${n} 筆，超過上限 ${GEO_MAX_PER_YEAR}`);
+  for (const [y, n] of earnPerYear) if (n > GEO_MAX_EARNINGS_PER_YEAR) out.push(`${y} 年財報 ${n} 筆，超過上限 ${GEO_MAX_EARNINGS_PER_YEAR}`);
   for (const [y, n] of techPerYear) if (n > GEO_MAX_TECH_PER_YEAR) out.push(`${y} 年科技大會 ${n} 筆，超過上限 ${GEO_MAX_TECH_PER_YEAR}`);
   return out;
 }

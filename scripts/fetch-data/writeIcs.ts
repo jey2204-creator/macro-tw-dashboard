@@ -132,7 +132,8 @@ export function buildIcs(opts: {
       `SUMMARY:${esc(`${geoIcon(g)} ${g.name}${g.tentative ? (g.at ? '（時間預估）' : '（日期待確認）') : ''}`)}`,
       `DESCRIPTION:${esc(desc.join('\n'))}`,
       `URL:${g.source ?? SITE}`,
-      ...(g.at ? ['BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(`${g.name} 30 分鐘後開始`)}`, 'TRIGGER:-PT30M', 'END:VALARM'] : []),
+      // 財報在台北清晨公布，不設提醒（免得半夜響）
+      ...(g.at && g.type !== 'earnings' ? ['BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(`${g.name} 30 分鐘後開始`)}`, 'TRIGGER:-PT30M', 'END:VALARM'] : []),
       'END:VEVENT',
     );
   }
