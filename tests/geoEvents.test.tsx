@@ -147,14 +147,34 @@ describe('科技大會：NVIDIA GTC 主題演講', () => {
       '2026-06-01 2026-06-01 台北 06/01（一）11:00',
       '2027-05-31 2027-05-31 台北 05/31（一）11:00（預估）',
     ]);
-    expect(GEO_EVENTS.filter((e) => e.tentative).map((e) => e.id)).toEqual(['gtc-2027', 'computex-2027']);
+    expect(GEO_EVENTS.filter((e) => e.tentative).map((e) => e.id)).toEqual(['gtc-2027', 'computex-2027', 'tpca-2027']);
   });
 
-  it('科技大會另計上限（每年 3 筆），不佔政經事件的 10 筆', () => {
+  it('TPCA 台灣電路板展：展期全天、開展日即反應日；2027 日期待確認', () => {
+    const t = GEO_EVENTS.filter((e) => e.id.startsWith('tpca-'));
+    expect(t.map((e) => `${e.start}~${e.end} ${e.react} ${e.short}`)).toEqual([
+      '2023-10-25~2023-10-27 2023-10-25 PCB展',
+      '2024-10-23~2024-10-25 2024-10-23 PCB展',
+      '2025-10-22~2025-10-24 2025-10-22 PCB展',
+      '2026-10-20~2026-10-22 2026-10-20 PCB展',
+      '2027-10-19~2027-10-21 2027-10-19 PCB展',
+    ]);
+    expect(t.every((e) => !e.at)).toBe(true);
+    render(<EventsBar regime={{ score: 0, signal: 'neutral', items: [] } as unknown as Regime} outlooks={{}} now={at('2027-10-12T09:00:00')} onSelect={() => {}} />);
+    const row = screen.getByText(/TPCA Show/).closest('button')!;
+    expect(row.textContent).toContain('（待確認）');
+    const ics = buildIcs({ summary: null, calendar: null, now: at('2027-10-01T09:00:00') });
+    const b = ics.split('BEGIN:VEVENT').find((x) => x.includes('UID:geo-tpca-2027@'))!;
+    expect(b).toContain('DTSTART;VALUE=DATE:20271019');
+    expect(b.replace(/\r?\n /g, '')).toContain('日期待確認');
+  });
+
+  it('科技大會另計上限（每年 4 筆），不佔政經事件的 10 筆', () => {
     const tech = (id: string, d: string) => ev({ id, type: 'tech', start: d, react: d });
     const ten = Array.from({ length: GEO_MAX_PER_YEAR }, (_, i) => ev({ id: `e${i}`, start: `2026-03-${String(i + 1).padStart(2, '0')}`, react: `2026-03-${String(i + 1).padStart(2, '0')}` }));
-    expect(geoProblems([...ten, tech('t1', '2026-04-01'), tech('t2', '2026-05-01'), tech('t3', '2026-06-01')])).toEqual([]);
-    expect(geoProblems([tech('t1', '2026-04-01'), tech('t2', '2026-05-01'), tech('t3', '2026-06-01'), tech('t4', '2026-07-01')])).toEqual(['2026 年科技大會 4 筆，超過上限 3']);
+    const four = [tech('t1', '2026-04-01'), tech('t2', '2026-05-01'), tech('t3', '2026-06-01'), tech('t4', '2026-07-01')];
+    expect(geoProblems([...ten, ...four])).toEqual([]);
+    expect(geoProblems([...four, tech('t5', '2026-08-01')])).toEqual(['2026 年科技大會 5 筆，超過上限 4']);
   });
 
   it('at 沒有時區、或台北開講日晚於 react 會被檢查出來', () => {

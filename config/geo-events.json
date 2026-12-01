@@ -1,5 +1,5 @@
 {
-  "note": "重大事件（頁首事件列、行事曆訂閱、跨市場對照加權 K 棒上方的 ■ 標記）。參考、不計分、不進回測（一年不到 10 筆，樣本太少）。start／end＝當地日期；react＝台股第一個能反應結果的交易日（人工填；遇休市自動順延到下一個交易日）；short＝K 棒上的文字（8 個字以內，越短越好）。歷史：2017 年起歷次川習會已回補；九合一地方選舉 2018 年起、總統大選 2016 年起已回補；關稅戰轉折 2018–2019（第一次貿易戰）、2025 已補（APEC、G20 只從 2026 年起）；科技大會 2023 年起已補（GTC、COMPUTEX 每年；CES 只放黃仁勳有演講的 2025 年起）。人工維護：日期確定後才補，每個日曆年（以 start 計）最多 10 筆（科技大會另計，最多 3 筆），超過要先刪舊的或不重要的。type：summit 多邊峰會／bilateral 雙邊會談／election 選舉／deadline 期限／war 戰爭（開戰、停火、和談等轉折日；只放轉折，不追每天戰況）／tariff 關稅（宣布、暫緩、休兵、稅率定案等轉折日；利多利空都放）／tech 科技大會（只放黃仁勳在 GTC 聖荷西、CES、COMPUTEX 的主題演講：start＝演講的美西日期，at＝演講開始時刻〔含時區〕，tentative＝時間是推估的）。",
+  "note": "重大事件（頁首事件列、行事曆訂閱、跨市場對照加權 K 棒上方的 ■ 標記）。參考、不計分、不進回測（一年不到 10 筆，樣本太少）。start／end＝當地日期；react＝台股第一個能反應結果的交易日（人工填；遇休市自動順延到下一個交易日）；short＝K 棒上的文字（8 個字以內，越短越好）。歷史：2017 年起歷次川習會已回補；九合一地方選舉 2018 年起、總統大選 2016 年起已回補；關稅戰轉折 2018–2019（第一次貿易戰）、2025 已補（APEC、G20 只從 2026 年起）；科技大會 2023 年起已補（GTC、COMPUTEX 每年；CES 只放黃仁勳有演講的 2025 年起；TPCA 台灣電路板展每年）。人工維護：日期確定後才補，每個日曆年（以 start 計）最多 10 筆（科技大會另計，最多 4 筆），超過要先刪舊的或不重要的。type：summit 多邊峰會／bilateral 雙邊會談／election 選舉／deadline 期限／war 戰爭（開戰、停火、和談等轉折日；只放轉折，不追每天戰況）／tariff 關稅（宣布、暫緩、休兵、稅率定案等轉折日；利多利空都放）／tech 科技大會（只放黃仁勳在 GTC 聖荷西、CES、COMPUTEX 的主題演講與 TPCA 台灣電路板展〔展期全天、無 at〕：start＝演講的美西日期，at＝演講開始時刻〔含時區〕，tentative＝時間是推估的）。",
   "events": [
     {
       "id": "tw-pres-2016",
@@ -176,6 +176,17 @@
       "source": "https://unikoshardware.com/2023/05/nvidia-ceo-computex-2023-keynote-pr.html"
     },
     {
+      "id": "tpca-2023",
+      "type": "tech",
+      "name": "TPCA Show 台灣電路板展",
+      "short": "PCB展",
+      "start": "2023-10-25",
+      "end": "2023-10-27",
+      "react": "2023-10-25",
+      "note": "南港展覽館，第 24 屆；PCB 庫存去化尾聲，協會預估 2024 年產值年增約 8%",
+      "source": "https://www.cna.com.tw/news/afe/202310250048.aspx"
+    },
+    {
       "id": "tw-pres-2024",
       "type": "election",
       "name": "台灣總統＋立委選舉",
@@ -205,6 +216,17 @@
       "react": "2024-06-03",
       "at": "2024-06-02T19:00:00+08:00",
       "note": "台大體育館（週日晚上），展期 6/4–7；公布 Rubin 路線圖，台股 6/3 反應"
+    },
+    {
+      "id": "tpca-2024",
+      "type": "tech",
+      "name": "TPCA Show 台灣電路板展",
+      "short": "PCB展",
+      "start": "2024-10-23",
+      "end": "2024-10-25",
+      "react": "2024-10-23",
+      "note": "南港展覽館一館，第 25 屆；與電子、AIoT、光電展四展聯合",
+      "source": "https://www.ctee.com.tw/news/20241023701155-431202"
     },
     {
       "id": "ces-2025",
@@ -290,6 +312,17 @@
       "source": "https://www.twreporter.org/a/hello-world-2025-08-16"
     },
     {
+      "id": "tpca-2025",
+      "type": "tech",
+      "name": "TPCA Show 台灣電路板展",
+      "short": "PCB展",
+      "start": "2025-10-22",
+      "end": "2025-10-24",
+      "react": "2025-10-22",
+      "note": "南港展覽館一館，第 26 屆；主題 Energy-Efficient AI: From Cloud to the Edge",
+      "source": "https://wantrich.chinatimes.com/news/20251022900385-420501"
+    },
+    {
       "id": "trump-xi-busan-2025",
       "type": "bilateral",
       "name": "川習會（釜山）",
@@ -353,6 +386,17 @@
       "react": "2026-09-25",
       "note": "習近平國事訪問，美東 9/24 白宮會談；貿易休戰延至 2027-01-10",
       "source": "https://www.moneydj.com/kmdj/news/newsviewer.aspx?a=64aa20e1-fea7-4cb4-b0f4-79ce268c9c05"
+    },
+    {
+      "id": "tpca-2026",
+      "type": "tech",
+      "name": "TPCA Show 台灣電路板展",
+      "short": "PCB展",
+      "start": "2026-10-20",
+      "end": "2026-10-22",
+      "react": "2026-10-20",
+      "note": "南港展覽館一館，第 27 屆，10/19 先辦 IMPACT 論壇；玻璃基板、TGV 為焦點；展前東台、恩德等設備股先漲",
+      "source": "https://www.ctee.com.tw/news/20261008701636-431202"
     },
     {
       "id": "ru-ua-local-truce-2026",
@@ -462,6 +506,18 @@
       "tentative": true,
       "note": "COMPUTEX 2027 展期 6/1–4 已公布；黃仁勳演講還沒公布，依 2025、2026 慣例（開展前一天週一 11:00）推估；公布後更新",
       "source": "https://cna.com.tw/news/afe/202609220199.aspx"
+    },
+    {
+      "id": "tpca-2027",
+      "type": "tech",
+      "name": "TPCA Show 台灣電路板展",
+      "short": "PCB展",
+      "start": "2027-10-19",
+      "end": "2027-10-21",
+      "react": "2027-10-19",
+      "tentative": true,
+      "note": "日期取自展覽彙整網站，TPCA 官方尚未公告；公告後確認",
+      "source": "https://www.luminik.io/events/tpca-show-taipei-2812c79517bc/"
     }
   ]
 }
