@@ -2,14 +2,17 @@ import geoFile from '../../config/geo-events.json';
 import { addDays, daysBetween, todayInTaipei } from './dates';
 
 /**
- * 重大事件（config/geo-events.json，人工維護）：APEC、G20、川習會、關稅期限、美國選舉、戰爭轉折日（俄烏開戰、停火、和談）、關稅轉折日（2018–2019 第一次貿易戰、2025 對等關稅）。
+ * 重大事件（config/geo-events.json，人工維護）：APEC、G20、川習會、關稅期限、美國選舉、戰爭轉折日（俄烏開戰、停火、和談）、關稅轉折日（2018–2019 第一次貿易戰、2025 對等關稅）、科技大會（NVIDIA GTC 主題演講，2023 年起）。
  * 沒有公布數字 → 算不出門檻，一律不計分；一年不到 10 筆 → 不做回測、不列反應日統計。
  * 用途：①頁首事件列與行事曆訂閱（事前提醒）②跨市場對照加權 K 棒上方的 ■ 標記（事後看台股怎麼反應）。
  */
 
-export type GeoType = 'summit' | 'bilateral' | 'election' | 'deadline' | 'war' | 'tariff';
+export type GeoType = 'summit' | 'bilateral' | 'election' | 'deadline' | 'war' | 'tariff' | 'tech';
 
-export const GEO_TYPE_TEXT: Record<GeoType, string> = { summit: '峰會', bilateral: '雙邊會談', election: '選舉', deadline: '期限', war: '戰爭', tariff: '關稅' };
+export const GEO_TYPE_TEXT: Record<GeoType, string> = { summit: '峰會', bilateral: '雙邊會談', election: '選舉', deadline: '期限', war: '戰爭', tariff: '關稅', tech: '科技大會' };
+
+/** 事件列／行事曆的圖示：科技大會用 🎤，其餘 🌐 */
+export const geoIcon = (e: Pick<GeoEvent, 'type'>): string => (e.type === 'tech' ? '🎤' : '🌐');
 
 export interface GeoEvent {
   id: string;
@@ -25,6 +28,10 @@ export interface GeoEvent {
   react: string;
   note?: string;
   source?: string;
+  /** 有固定開始時刻的事件（例：GTC 主題演講）：ISO 8601 含時區；行事曆改用定時事件＋30 分鐘前提醒 */
+  at?: string;
+  /** at 是推估的（官方還沒公布）：顯示「預估」，公布後改掉這個旗標 */
+  tentative?: boolean;
 }
 
 /** 每個日曆年最多幾筆：超過代表清單開始洗版，要先刪再加 */
@@ -48,6 +55,10 @@ export function geoProblems(events: readonly GeoEvent[] = GEO_EVENTS): string[] 
     if (e.end && e.end < e.start) out.push(`${e.id}：end 早於 start`);
     if (e.react < e.start) out.push(`${e.id}：react 早於 start`);
     if (daysBetween(geoEnd(e), e.react) > 5) out.push(`${e.id}：react 離結束日超過 5 天`);
+    if (e.at !== undefined) {
+      if (Number.isNaN(Date.parse(e.at)) || !/[Zz]|[+-]\d{2}:\d{2}$/.test(e.at)) out.push(`${e.id}：at 要含時區`);
+      else if (todayInTaipei(new Date(e.at)) > e.react) out.push(`${e.id}：react 早於台北開始時間`);
+    }
     if ([...e.short].length > 8) out.push(`${e.id}：short 超過 8 個字`);
     const y = e.start.slice(0, 4);
     perYear.set(y, (perYear.get(y) ?? 0) + 1);
@@ -56,20 +67,33 @@ export function geoProblems(events: readonly GeoEvent[] = GEO_EVENTS): string[] 
   return out;
 }
 
-/** 事件列排序用的時間：當地開始日的台北 00:00（重大事件沒有精確時刻） */
-export const geoStartAt = (e: GeoEvent): string => new Date(`${e.start}T00:00:00+08:00`).toISOString();
+/** 事件列排序用的時間：有 at 用 at；否則當地開始日的台北 00:00（重大事件多半沒有精確時刻） */
+export const geoStartAt = (e: GeoEvent): string => (e.at ? new Date(e.at).toISOString() : new Date(`${e.start}T00:00:00+08:00`).toISOString());
+
+/** 有 at 的事件：台北時間「03/16（二）02:00」，推估的加「預估」；沒有 at＝null */
+export function geoAtText(e: Pick<GeoEvent, 'at' | 'tentative'>): string | null {
+  if (!e.at) return null;
+  const d = new Date(e.at);
+  if (Number.isNaN(d.getTime())) return null;
+  const day = todayInTaipei(d);
+  const hm = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Taipei', hour: '2-digit', minute: '2-digit', hour12: false }).format(d);
+  return `台北 ${mdDow(day)}${hm}${e.tentative ? '（預估）' : ''}`;
+}
 
 /** 還沒結束、且 days 天內開始的事件（進行中的也算，標「進行中」） */
 export function upcomingGeo(now: Date, days: number, events: readonly GeoEvent[] = GEO_EVENTS): GeoEvent[] {
   const today = todayInTaipei(now);
   const until = addDays(today, days);
-  return events.filter((e) => geoEnd(e) >= today && e.start <= until);
+  // 有 at：美西上午的演講在台北是隔天，用台北日期判斷是否已結束
+  const endOf = (e: GeoEvent) => (e.at && todayInTaipei(new Date(e.at)) > geoEnd(e) ? todayInTaipei(new Date(e.at)) : geoEnd(e));
+  return events.filter((e) => endOf(e) >= today && e.start <= until);
 }
 
 /** 倒數文字：進行中／今天／明天／N 天後（以台北日期對當地日期，差一天以內的時差不計） */
 export function geoCountdown(e: GeoEvent, now: Date): string {
   const today = todayInTaipei(now);
-  const d = daysBetween(today, e.start);
+  // 有 at：以台北日期倒數（GTC 美西上午＝台北隔天凌晨）
+  const d = daysBetween(today, e.at ? todayInTaipei(new Date(e.at)) : e.start);
   if (d < 0) return '進行中';
   if (d === 0) return '今天';
   if (d === 1) return '明天';

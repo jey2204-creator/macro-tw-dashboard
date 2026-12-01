@@ -6,6 +6,7 @@ import { EventsBar } from '../src/components/EventsBar';
 import {
   GEO_EVENTS,
   GEO_MAX_PER_YEAR,
+  geoAtText,
   geoByReactionDay,
   geoCountdown,
   geoProblems,
@@ -115,6 +116,49 @@ describe('關稅轉折日', () => {
       '2025-05-12 日內瓦休兵 2025-05-13',
       '2025-07-31 台灣20% 2025-08-01',
     ]);
+  });
+});
+
+describe('科技大會：NVIDIA GTC 主題演講', () => {
+  it('2023–2027 五場；台北開講時間與台股反應日', () => {
+    const gtc = GEO_EVENTS.filter((e) => e.type === 'tech');
+    expect(gtc.map((e) => `${e.start} ${e.short} ${e.react} ${geoAtText(e)}`)).toEqual([
+      '2023-03-21 GTC 2023-03-22 台北 03/21（二）23:00',
+      '2024-03-18 GTC 2024-03-19 台北 03/19（二）04:00',
+      '2025-03-18 GTC 2025-03-19 台北 03/19（三）01:00',
+      '2026-03-16 GTC 2026-03-17 台北 03/17（二）02:00',
+      '2027-03-15 GTC 2027-03-16 台北 03/16（二）02:00（預估）',
+    ]);
+    // 只有 2027 是推估
+    expect(gtc.filter((e) => e.tentative).map((e) => e.id)).toEqual(['gtc-2027']);
+  });
+
+  it('at 沒有時區、或台北開講日晚於 react 會被檢查出來', () => {
+    expect(geoProblems([ev({ id: 'a', start: '2027-03-15', react: '2027-03-16', at: '2027-03-15T11:00:00' })])).toEqual(['a：at 要含時區']);
+    expect(geoProblems([ev({ id: 'a', start: '2027-03-15', react: '2027-03-15', at: '2027-03-15T11:00:00-07:00' })])).toEqual(['a：react 早於台北開始時間']);
+  });
+
+  it('事件列：🎤、台北時間、以台北日期倒數；美西當天結束後、台北開講前仍列出', () => {
+    const g = GEO_EVENTS.find((e) => e.id === 'gtc-2027')!;
+    expect(geoCountdown(g, at('2027-03-15T09:00:00'))).toBe('明天');
+    expect(geoCountdown(g, at('2027-03-16T00:30:00'))).toBe('今天');
+    expect(upcomingGeo(at('2027-03-16T00:30:00'), 14).map((e) => e.id)).toContain('gtc-2027');
+    expect(upcomingGeo(at('2027-03-17T09:00:00'), 14).map((e) => e.id)).not.toContain('gtc-2027');
+    render(<EventsBar regime={{ score: 0, signal: 'neutral', items: [] } as unknown as Regime} outlooks={{}} now={at('2027-03-10T09:00:00')} onSelect={() => {}} />);
+    const row = screen.getByText(/GTC 主題演講/).closest('button')!;
+    expect(row.textContent).toContain('🎤');
+    expect(row.textContent).toContain('台北 03/16（二）02:00（預估）');
+    expect(row.textContent).toContain('6天後');
+  });
+
+  it('行事曆：定時事件 2 小時、30 分鐘前提醒，推估的標「時間預估」', () => {
+    const ics = buildIcs({ summary: null, calendar: null, now: at('2027-03-01T09:00:00') });
+    const b = ics.split('BEGIN:VEVENT').find((x) => x.includes('UID:geo-gtc-2027@'))!;
+    expect(b).toContain('DTSTART:20270315T180000Z');
+    expect(b).toContain('DURATION:PT2H');
+    expect(b).toContain('TRIGGER:-PT30M');
+    expect(b.replace(/\r?\n /g, '')).toContain('時間預估');
+    expect(b).not.toContain('VALUE=DATE');
   });
 });
 
