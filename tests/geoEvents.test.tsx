@@ -96,7 +96,6 @@ describe('重大事件清單（config/geo-events.json）', () => {
 describe('戰爭轉折日', () => {
   it('俄烏（開戰、雙普會、局部停火、阿布達比和談）＋美軍直接出兵（阿富汗、伊拉克、空襲伊朗核設施、委內瑞拉、美伊戰爭）', () => {
     expect(GEO_EVENTS.filter((e) => e.type === 'war').map((e) => `${e.start} ${e.short} ${e.react}`)).toEqual([
-      '2001-09-11 九一一 2001-09-13',
       '2001-10-07 阿富汗開戰 2001-10-08',
       '2003-03-20 伊拉克開戰 2003-03-20',
       '2022-02-24 俄烏開戰 2022-02-24',
@@ -118,6 +117,28 @@ describe('戰爭轉折日', () => {
     const eight = [1, 2, 3, 4, 5, 6, 7, 8].map((m) => war(`w${m}`, `2026-0${m}-01`));
     expect(geoProblems([...ten, ...eight])).toEqual([]);
     expect(geoProblems([...eight, war('w9', '2026-09-01')])).toEqual(['2026 年戰爭 9 筆，超過上限 8']);
+    expect(geoProblems()).toEqual([]);
+  });
+});
+
+describe('突發事件', () => {
+  it('回補 10 筆；另計上限（每年 3 筆）', () => {
+    expect(GEO_EVENTS.filter((e) => e.type === 'shock').map((e) => `${e.start} ${e.short} ${e.react}`)).toEqual([
+      '1999-09-21 921地震 1999-09-27',
+      '2001-09-11 九一一 2001-09-13',
+      '2003-04-24 SARS封院 2003-04-25',
+      '2004-03-19 319槍擊 2004-03-22',
+      '2008-09-15 雷曼 2008-09-15',
+      '2011-03-11 日本311 2011-03-14',
+      '2011-08-05 美債降評 2011-08-08',
+      '2016-06-23 英國脫歐 2016-06-24',
+      '2020-03-11 COVID大流行 2020-03-12',
+      '2024-08-05 0805股災 2024-08-05',
+    ]);
+    const sh = (id: string, d: string) => ev({ id, type: 'shock', start: d, react: d });
+    const three = [1, 2, 3].map((m) => sh(`s${m}`, `2026-0${m}-01`));
+    expect(geoProblems(three)).toEqual([]);
+    expect(geoProblems([...three, sh('s4', '2026-04-01')])).toEqual(['2026 年突發 4 筆，超過上限 3']);
     expect(geoProblems()).toEqual([]);
   });
 });
