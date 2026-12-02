@@ -298,7 +298,7 @@ export function CrossMarketPanel({ version, themeKey, mas, onMas, calendar = nul
   const focusEvents = focusDay ? geoByDay.get(focusDay) ?? [] : [];
   // 戰爭事件：市場怎麼定價要看黃金、油價、VIX → 聚焦時給一顆按鈕切到「避險」組合（已經是就不顯示）
   const hedgeIds = COMPARE_PRESETS.find((g) => g.key === 'hedge')?.ids ?? [];
-  const offerHedge = focusEvents.some((e) => e.type === 'war') && hedgeIds.length > 0 && hedgeIds.join() !== selected.join();
+  const offerHedge = focusEvents.some((e) => e.type === 'war' || e.type === 'shock') && hedgeIds.length > 0 && hedgeIds.join() !== selected.join();
   const focusGeo = (day: string) => {
     setFocusDay(day);
     hostRef.current?.scrollIntoView?.({ block: 'center' });
@@ -880,7 +880,7 @@ export function CrossMarketPanel({ version, themeKey, mas, onMas, calendar = nul
         <button type="button" className="ma-chip" aria-pressed={showEvents} onClick={toggleEvents} title="CPI／就業報告／FOMC 公布後台股第一個交易日">
           📌 公布日標記
         </button>
-        <button type="button" className="ma-chip" aria-pressed={showGeo} onClick={toggleGeo} title="APEC、G20、川習會、關稅期限、美國選舉、戰爭轉折日（俄烏、美伊）：結果出來後台股第一個交易日（人工清單，不計分、不進回測）">
+        <button type="button" className="ma-chip" aria-pressed={showGeo} onClick={toggleGeo} title="APEC、G20、川習會、關稅期限、美國選舉、戰爭轉折日（俄烏、美伊）、突發事件（九一一、雷曼、COVID 等）：結果出來後台股第一個交易日（人工清單，不計分、不進回測）">
           🌐 重大事件
         </button>
         <button type="button" className="ma-chip" aria-pressed={showFib} onClick={toggleFib} title="以所選波段內的高低點畫 0.236／0.382／0.5／0.618／0.786（加權、費半、NASDAQ、S&P 500、KOSPI、日經）；櫃買窗格只畫 0.382／0.5／0.618">
@@ -1132,7 +1132,7 @@ export function CrossMarketPanel({ version, themeKey, mas, onMas, calendar = nul
                             {r.event.name}
                           </button>
                         )}
-                        {(r.event.type === 'war' || r.event.type === 'tariff' || r.event.type === 'tech' || r.event.type === 'earnings') && <span className="cm-geo-tag">{GEO_TYPE_TEXT[r.event.type]}</span>}
+                        {(r.event.type === 'war' || r.event.type === 'shock' || r.event.type === 'tariff' || r.event.type === 'tech' || r.event.type === 'earnings') && <span className="cm-geo-tag">{GEO_TYPE_TEXT[r.event.type]}</span>}
                         <span className="muted num cm-geo-when">
                           {r.event.start.slice(0, 4)}/{geoSpanText(r.event)}
                           {r.day === null ? '｜尚未發生' : ` → ${r.day.slice(5).replace('-', '/')}`}
@@ -1148,8 +1148,8 @@ export function CrossMarketPanel({ version, themeKey, mas, onMas, calendar = nul
             </div>
             <p className="small muted">
               反應日＝結果出來後台股第一個交易日。當日＝反應日收盤對前一日；5日後／20日後＝從反應日收盤起算的加權漲跌。只列數字對照，不是訊號：樣本只有十來筆、每次的關稅與景氣背景都不同（2018–2019 是貿易戰升溫期），所以不算平均、不算勝率。川習會回補到
-              2017 年；台灣選舉回補到 2016 年（總統大選）、2018 年（九合一）；關稅戰轉折（宣布、開徵、加碼、暫緩、休兵、協議）已補 2018–2019 與 2025，利空利多都放；APEC、G20、美國選舉只從 2026 年起。標「戰爭」的是俄烏戰爭與九一一恐怖攻擊（2001，阿富汗與伊拉克戰爭的起點）、美軍直接出兵（2001 阿富汗、2003 伊拉克、2025 空襲伊朗核設施、2026 委內瑞拉、2026 美伊戰爭；1991 波灣戰爭早於加權資料起點，沒有放）的轉折日（開戰、停火、破局、和談），不追每天戰況；戰爭對台股多半是間接影響（油價 → 通膨 → Fed），2022
-              年台股下跌主因是升息。點進戰爭事件後按「🛡 對照避險組合」，可同時看黃金、油價、VIX 當時怎麼走。
+              2017 年；台灣選舉回補到 2016 年（總統大選）、2018 年（九合一）；關稅戰轉折（宣布、開徵、加碼、暫緩、休兵、協議）已補 2018–2019 與 2025，利空利多都放；APEC、G20、美國選舉只從 2026 年起。標「戰爭」的是俄烏戰爭與美軍直接出兵（2001 阿富汗、2003 伊拉克、2025 空襲伊朗核設施、2026 委內瑞拉、2026 美伊戰爭；1991 波灣戰爭早於加權資料起點，沒有放）的轉折日（開戰、停火、破局、和談），不追每天戰況；戰爭對台股多半是間接影響（油價 → 通膨 → Fed），2022
+              年台股下跌主因是升息。點進戰爭或突發事件後按「🛡 對照避險組合」，可同時看黃金、油價、VIX 當時怎麼走。標「突發」的是事前無法預期的衝擊（921 地震、九一一、SARS 封院、319 槍擊、雷曼、日本 311、美債降評、英國脫歐、COVID 大流行、2024/8 全球股災）：這些是事後挑出來的大跌日，當日幾乎都是跌，不代表突發事件必跌；20 日後有漲有跌，差別在於是金融體系出事還是一次性驚嚇，事件當下分不出來。
             </p>
           </div>
         </details>
