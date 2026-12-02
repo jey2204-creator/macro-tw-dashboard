@@ -1,5 +1,5 @@
 {
-  "note": "重大事件（頁首事件列、行事曆訂閱、跨市場對照加權 K 棒上方的 ■ 標記）。參考、不計分、不進回測（一年不到 10 筆，樣本太少）。start／end＝當地日期；react＝台股第一個能反應結果的交易日（人工填；遇休市自動順延到下一個交易日）；short＝K 棒上的文字（8 個字以內，越短越好）。歷史：2017 年起歷次川習會已回補；九合一地方選舉 2018 年起、總統大選 2016 年起已回補；關稅戰轉折 2018–2019（第一次貿易戰）、2025 已補（APEC、G20 只從 2026 年起）；科技大會 2023 年起已補（GTC、COMPUTEX 每年；CES 只放黃仁勳有演講的 2025 年起；TPCA 台灣電路板展、SEMICON Taiwan、OCP 全球高峰會每年）。人工維護：日期確定後才補，每個日曆年（以 start 計）最多 10 筆（科技大會另計，最多 6 筆），超過要先刪舊的或不重要的。type：summit 多邊峰會／bilateral 雙邊會談／election 選舉／deadline 期限／war 戰爭（開戰、停火、和談等轉折日；只放轉折，不追每天戰況）／tariff 關稅（宣布、暫緩、休兵、稅率定案等轉折日；利多利空都放）／tech 科技大會（只放黃仁勳在 GTC 聖荷西、CES、COMPUTEX 的主題演講與 TPCA、SEMICON Taiwan、OCP 展期〔展期全天、無 at；OCP 在美國，react＝台股隔天〕：start＝演講的美西日期，at＝演講開始時刻〔含時區〕，tentative＝時間是推估的）。 earnings 財報（NVIDIA 每季：start＝美東公布日，at＝13:20 PT 公布時刻，react＝台股隔天；每年最多 4 筆另計；行事曆不設提醒）。",
+  "note": "重大事件（頁首事件列、行事曆訂閱、跨市場對照加權 K 棒上方的 ■ 標記）。參考、不計分、不進回測（一年不到 10 筆，樣本太少）。start／end＝當地日期；react＝台股第一個能反應結果的交易日（人工填；遇休市自動順延到下一個交易日）；short＝K 棒上的文字（8 個字以內，越短越好）。歷史：2017 年起歷次川習會已回補；九合一地方選舉 2018 年起、總統大選 2016 年起已回補；關稅戰轉折 2018–2019（第一次貿易戰）、2025 已補（APEC、G20 只從 2026 年起）；科技大會 2023 年起已補（GTC、COMPUTEX 每年；CES 只放黃仁勳有演講的 2025 年起；TPCA 台灣電路板展、SEMICON Taiwan、OCP 全球高峰會每年）。人工維護：日期確定後才補，每個日曆年（以 start 計）最多 10 筆（科技大會另計，最多 6 筆；戰爭另計，最多 8 筆），超過要先刪舊的或不重要的。type：summit 多邊峰會／bilateral 雙邊會談／election 選舉／deadline 期限／war 戰爭（開戰、停火、和談等轉折日；只放轉折，不追每天戰況。俄烏 2022 年起；美軍直接出兵：2025-06 空襲伊朗核設施、2026-01 委內瑞拉、2026 美伊戰爭）／tariff 關稅（宣布、暫緩、休兵、稅率定案等轉折日；利多利空都放）／tech 科技大會（只放黃仁勳在 GTC 聖荷西、CES、COMPUTEX 的主題演講與 TPCA、SEMICON Taiwan、OCP 展期〔展期全天、無 at；OCP 在美國，react＝台股隔天〕：start＝演講的美西日期，at＝演講開始時刻〔含時區〕，tentative＝時間是推估的）。 earnings 財報（NVIDIA 每季：start＝美東公布日，at＝13:20 PT 公布時刻，react＝台股隔天；每年最多 4 筆另計；行事曆不設提醒）。",
   "events": [
     {
       "id": "tw-pres-2016",
@@ -435,6 +435,16 @@
       "note": "美股盤後 13:20 PT 公布、14:00 PT 法說；台股隔天反應"
     },
     {
+      "id": "us-iran-strike-2025-06",
+      "type": "war",
+      "name": "美軍空襲伊朗核設施（午夜之錘）",
+      "short": "空襲核設施",
+      "start": "2025-06-22",
+      "react": "2025-06-23",
+      "note": "台北 6/22（日）上午，美軍轟炸福爾多、納坦茲、伊斯法罕；以伊「十二日戰爭」期間美國直接參戰，6/24 停火",
+      "source": "https://www.cfr.org/article/guide-trumps-second-term-military-strikes-and-actions"
+    },
+    {
       "id": "us-tariff-taiwan-20-2025-08",
       "type": "tariff",
       "name": "對等關稅調整，台灣暫定 20%",
@@ -516,6 +526,16 @@
       "note": "美股盤後 13:20 PT 公布、14:00 PT 法說；台股隔天反應"
     },
     {
+      "id": "us-venezuela-2026-01",
+      "type": "war",
+      "name": "美軍空襲委內瑞拉、抓捕馬杜洛",
+      "short": "委內瑞拉",
+      "start": "2026-01-03",
+      "react": "2026-01-05",
+      "note": "1/3（六）凌晨突襲首都卡拉卡斯，帶走馬杜洛夫婦；單日行動，台股 1/5（一）反應",
+      "source": "https://www.cfr.org/article/guide-trumps-second-term-military-strikes-and-actions"
+    },
+    {
       "id": "ces-2026",
       "type": "tech",
       "name": "黃仁勳 CES 主題演講",
@@ -538,6 +558,16 @@
       "source": "https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Announces-Financial-Results-for-Fourth-Quarter-and-Fiscal-2026/default.aspx"
     },
     {
+      "id": "us-iran-war-2026-02",
+      "type": "war",
+      "name": "美以空襲伊朗（美伊戰爭開打）",
+      "short": "美伊開戰",
+      "start": "2026-02-28",
+      "react": "2026-03-02",
+      "note": "2/28（六）美國與以色列聯手空襲，哈米尼身亡；伊朗反擊並封鎖荷姆茲海峽，油價急漲。台股 3/2（一）反應",
+      "source": "https://www.stheadline.com/realtime-world/3584429"
+    },
+    {
       "id": "gtc-2026",
       "type": "tech",
       "name": "黃仁勳 GTC 主題演講",
@@ -547,6 +577,16 @@
       "at": "2026-03-16T11:00:00-07:00",
       "note": "聖荷西 3/16–19；台北 3/17 02:00 開講；官網直播、免註冊",
       "source": "https://nvidianews.nvidia.com/news/nvidia-ceo-jensen-huang-and-global-technology-leaders-to-showcase-age-of-ai-at-gtc-2026"
+    },
+    {
+      "id": "us-iran-ceasefire-2026-04",
+      "type": "war",
+      "name": "美伊兩週停火",
+      "short": "美伊停火",
+      "start": "2026-04-07",
+      "react": "2026-04-08",
+      "note": "美東 4/7 晚間川普宣布（台北 4/8 上午），巴基斯坦斡旋；4/11–12 伊斯蘭馬巴德會談破局、4/13 美國海上封鎖，4/21 改為無限期停火",
+      "source": "https://www.thenewslens.com/article/266445"
     },
     {
       "id": "trump-xi-beijing-2026",
@@ -580,6 +620,27 @@
       "at": "2026-06-01T11:00:00+08:00",
       "note": "台北流行音樂中心（GTC Taipei），展期 6/2–5；台股盤中開講",
       "source": "https://ec.ltn.com.tw/article/breakingnews/5411021"
+    },
+    {
+      "id": "us-iran-mou-2026-06",
+      "type": "war",
+      "name": "美伊停戰備忘錄（伊斯蘭馬巴德）",
+      "short": "美伊備忘錄",
+      "start": "2026-06-14",
+      "end": "2026-06-17",
+      "react": "2026-06-15",
+      "note": "6/14（日）宣布達成、6/17 兩國總統簽署 14 點備忘錄：停火延長 60 天、重開荷姆茲海峽、美國解除封鎖",
+      "source": "https://www.aljazeera.com/news/2026/6/17/iran-confirms-that-mou-has-been-signed-electronically-by-both-sides"
+    },
+    {
+      "id": "us-iran-collapse-2026-07",
+      "type": "war",
+      "name": "美伊停火破局、美軍恢復空襲",
+      "short": "停火破局",
+      "start": "2026-07-08",
+      "react": "2026-07-09",
+      "note": "伊朗 7/7 攻擊海峽商船，川普 7/8 在北約峰會宣布協議「結束」，當晚美軍打擊 90 個目標；7/14 起第二次海上封鎖。之後沒有新的正式停火（11 月仍在談）",
+      "source": "https://abcnews.com/Politics/us-iran-ceasefire-mou-broke-timeline/story?id=134622392"
     },
     {
       "id": "nvda-2026-08",
@@ -640,7 +701,7 @@
       "id": "ru-ua-local-truce-2026",
       "type": "war",
       "name": "俄烏局部停火（赫松東部）",
-      "short": "停火",
+      "short": "俄烏停火",
       "start": "2026-10-27",
       "end": "2026-11-01",
       "react": "2026-10-27",
