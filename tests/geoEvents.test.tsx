@@ -94,13 +94,28 @@ describe('重大事件清單（config/geo-events.json）', () => {
 });
 
 describe('戰爭轉折日', () => {
-  it('俄烏：開戰、雙普會、局部停火、阿布達比和談', () => {
+  it('俄烏（開戰、雙普會、局部停火、阿布達比和談）＋美軍直接出兵（空襲伊朗核設施、委內瑞拉、美伊戰爭）', () => {
     expect(GEO_EVENTS.filter((e) => e.type === 'war').map((e) => `${e.start} ${e.short} ${e.react}`)).toEqual([
       '2022-02-24 俄烏開戰 2022-02-24',
+      '2025-06-22 空襲核設施 2025-06-23',
       '2025-08-15 雙普會 2025-08-18',
-      '2026-10-27 停火 2026-10-27',
+      '2026-01-03 委內瑞拉 2026-01-05',
+      '2026-02-28 美伊開戰 2026-03-02',
+      '2026-04-07 美伊停火 2026-04-08',
+      '2026-06-14 美伊備忘錄 2026-06-15',
+      '2026-07-08 停火破局 2026-07-09',
+      '2026-10-27 俄烏停火 2026-10-27',
       '2026-11-10 俄烏和談 2026-11-12',
     ]);
+  });
+
+  it('戰爭另計上限（每年 8 筆），不佔政經事件的 10 筆', () => {
+    const war = (id: string, d: string) => ev({ id, type: 'war', start: d, react: d });
+    const ten = Array.from({ length: GEO_MAX_PER_YEAR }, (_, i) => ev({ id: `e${i}`, start: `2026-03-${String(i + 1).padStart(2, '0')}`, react: `2026-03-${String(i + 1).padStart(2, '0')}` }));
+    const eight = [1, 2, 3, 4, 5, 6, 7, 8].map((m) => war(`w${m}`, `2026-0${m}-01`));
+    expect(geoProblems([...ten, ...eight])).toEqual([]);
+    expect(geoProblems([...eight, war('w9', '2026-09-01')])).toEqual(['2026 年戰爭 9 筆，超過上限 8']);
+    expect(geoProblems()).toEqual([]);
   });
 });
 
