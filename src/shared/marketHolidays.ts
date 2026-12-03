@@ -125,6 +125,13 @@ export function upcomingHolidays(now: Date, days: number, spans: readonly Holida
   return spans.filter((s) => s.end >= today && s.start <= until);
 }
 
+/** 過去 days 天內已結束的休市／提早收盤（進行中的仍算「接下來」） */
+export function recentHolidays(now: Date, days: number, spans: readonly HolidaySpan[] = SPANS): HolidaySpan[] {
+  const today = todayInTaipei(now);
+  const from = addDays(today, -days);
+  return spans.filter((s) => s.end < today && s.end >= from);
+}
+
 /** 事件列排序用：當地開始日的台北 00:00（排在當天最前面） */
 export const holidayStartAt = (s: HolidaySpan): string => new Date(`${s.start}T00:00:00+08:00`).toISOString();
 

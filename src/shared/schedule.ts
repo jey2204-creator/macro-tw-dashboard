@@ -488,6 +488,24 @@ export function upcomingReleases(now: Date, days: number, schedule: readonly Sch
   });
 }
 
+/** 過去 days 天（台北日期，含今天）內已公布的（依時間排序）：事件列「過去 N 天已公布」 */
+export function recentReleases(now: Date, days: number, schedule: readonly ScheduledRelease[] = SCHEDULE): ScheduledRelease[] {
+  const t = now.getTime();
+  const today = todayInTaipei(now);
+  return schedule.filter((r) => {
+    const iso = releaseAt(r);
+    return Date.parse(iso) <= t && daysBetween(taipeiParts(iso).date, today) <= days;
+  });
+}
+
+/** 已過去的台北日期 → 「今天」「昨天」「N天前」 */
+export function agoText(date: string, now: Date): string {
+  const d = daysBetween(date, todayInTaipei(now));
+  if (d <= 0) return '今天';
+  if (d === 1) return '昨天';
+  return `${d}天前`;
+}
+
 /** 某類日程最後一筆日期；距今少於 warnDays 天時 UI 提示「日程待更新」 */
 export function scheduleEndsSoon(kind: ReleaseKind, now: Date, warnDays = 30, schedule: readonly ScheduledRelease[] = SCHEDULE): string | null {
   const last = schedule.filter((r) => r.kind === kind).at(-1);

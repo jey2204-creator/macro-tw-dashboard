@@ -101,9 +101,17 @@ export function geoAtText(e: Pick<GeoEvent, 'at' | 'tentative'>): string | null 
 export function upcomingGeo(now: Date, days: number, events: readonly GeoEvent[] = GEO_EVENTS): GeoEvent[] {
   const today = todayInTaipei(now);
   const until = addDays(today, days);
-  // 有 at：美西上午的演講在台北是隔天，用台北日期判斷是否已結束
-  const endOf = (e: GeoEvent) => (e.at && todayInTaipei(new Date(e.at)) > geoEnd(e) ? todayInTaipei(new Date(e.at)) : geoEnd(e));
-  return events.filter((e) => endOf(e) >= today && e.start <= until);
+  return events.filter((e) => geoEndTaipei(e) >= today && e.start <= until);
+}
+
+/** 結束日（有 at：美西上午的演講在台北是隔天，用台北日期判斷是否已結束） */
+export const geoEndTaipei = (e: GeoEvent): string => (e.at && todayInTaipei(new Date(e.at)) > geoEnd(e) ? todayInTaipei(new Date(e.at)) : geoEnd(e));
+
+/** 過去 days 天內已結束的重大事件（進行中的仍算「接下來」，不在這裡） */
+export function recentGeo(now: Date, days: number, events: readonly GeoEvent[] = GEO_EVENTS): GeoEvent[] {
+  const today = todayInTaipei(now);
+  const from = addDays(today, -days);
+  return events.filter((e) => geoEndTaipei(e) < today && geoEndTaipei(e) >= from);
 }
 
 /** 倒數文字：進行中／今天／明天／N 天後（以台北日期對當地日期，差一天以內的時差不計） */
