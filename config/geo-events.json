@@ -904,6 +904,17 @@
       "source": "https://www.ey.gov.tw/File/ED4151F1E591AAE6?A=C"
     },
     {
+      "id": "dc-gtc-2026",
+      "type": "tech",
+      "name": "NVIDIA GTC DC 主題演講（華盛頓）",
+      "short": "GTC DC",
+      "start": "2026-12-01",
+      "react": "2026-12-02",
+      "at": "2026-12-01T14:00:00-05:00",
+      "note": "華盛頓雷根大樓 11/30–12/3，區域場；黃仁勳原訂 12/1 主講，因國會作證改由副總 Ian Buck 等四位主管主講（台北 12/2 03:00 起），12/2 黃仁勳短暫現身。發表 Kyber Galaxy 太空運算、Vera RTX PRO Server、DSX POD、與 Cerebras 合作的推論設計；台股 12/2 跌 288 點（−0.7%）",
+      "source": "https://blogs.nvidia.com/gtc-washington-dc-2026-news/"
+    },
+    {
       "id": "g20-2026",
       "type": "summit",
       "name": "G20 領袖峰會（邁阿密）",

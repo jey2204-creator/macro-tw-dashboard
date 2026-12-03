@@ -173,6 +173,9 @@ describe('科技大會：NVIDIA GTC 主題演講', () => {
     ]);
     // 只有 2027 是推估
     expect(gtc.filter((e) => e.tentative).map((e) => e.id)).toEqual(['gtc-2027']);
+    // 區域場只放 2026 GTC DC（黃仁勳未主講）
+    const dc = GEO_EVENTS.find((e) => e.id === 'dc-gtc-2026')!;
+    expect(`${dc.start} ${dc.short} ${dc.react} ${geoAtText(dc)}`).toBe('2026-12-01 GTC DC 2026-12-02 台北 12/02（三）03:00');
   });
 
   it('CES（2025 起，黃仁勳有演講的年份）與 COMPUTEX：台北開講時間與台股反應日', () => {
@@ -253,12 +256,12 @@ describe('科技大會：NVIDIA GTC 主題演講', () => {
     expect(geoProblems([...four, er('n12', '2026-12-20')])).toEqual(['2026 年財報 5 筆，超過上限 4']);
   });
 
-  it('科技大會另計上限（每年 6 筆），不佔政經事件的 10 筆', () => {
+  it('科技大會另計上限（每年 7 筆），不佔政經事件的 10 筆', () => {
     const tech = (id: string, d: string) => ev({ id, type: 'tech', start: d, react: d });
     const ten = Array.from({ length: GEO_MAX_PER_YEAR }, (_, i) => ev({ id: `e${i}`, start: `2026-03-${String(i + 1).padStart(2, '0')}`, react: `2026-03-${String(i + 1).padStart(2, '0')}` }));
-    const six = [1, 2, 3, 4, 5, 6].map((m) => tech(`t${m}`, `2026-0${m + 3}-01`));
+    const six = [1, 2, 3, 4, 5, 6, 7].map((m) => tech(`t${m}`, `2026-0${m + 2}-01`));
     expect(geoProblems([...ten, ...six])).toEqual([]);
-    expect(geoProblems([...six, tech('t7', '2026-11-01')])).toEqual(['2026 年科技大會 7 筆，超過上限 6']);
+    expect(geoProblems([...six, tech('t8', '2026-11-01')])).toEqual(['2026 年科技大會 8 筆，超過上限 7']);
   });
 
   it('at 沒有時區、或台北開講日晚於 react 會被檢查出來', () => {
