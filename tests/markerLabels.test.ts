@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { layoutStacked } from '../src/lib/markerLabels';
+import { layoutStacked, placeFromTop } from '../src/lib/markerLabels';
 
 describe('事件標籤排版', () => {
   it('不重疊的留在原位；重疊的往外推一格，不疊的回到原位', () => {
@@ -36,5 +36,21 @@ describe('layoutStacked：固定的佔位', () => {
     );
     expect(cys[1]).toBe(50);
     expect(cys[0]).toBe(50 - 15);
+  });
+});
+
+describe('placeFromTop：被推出窗格頂端的標籤補畫', () => {
+  const h = 13;
+  it('最上面一行沒人就放第一行', () => {
+    expect(placeFromTop({ x: 100, w: 60, limitY: 200 }, [], h)).toBe(h / 2 + 1);
+  });
+  it('第一行被佔就往下找；水平不重疊的不算', () => {
+    const top = { cx: 100, cy: h / 2 + 1, w: 60, h };
+    expect(placeFromTop({ x: 110, w: 60, limitY: 200 }, [top], h)).toBe(h / 2 + 1 + h + 2);
+    expect(placeFromTop({ x: 300, w: 60, limitY: 200 }, [top], h)).toBe(h / 2 + 1);
+  });
+  it('到自己的符號為止都沒空位就不畫', () => {
+    const rows = [0, 1, 2].map((i) => ({ cx: 100, cy: h / 2 + 1 + i * (h + 2), w: 60, h }));
+    expect(placeFromTop({ x: 100, w: 60, limitY: 40 }, rows, h)).toBeNull();
   });
 });

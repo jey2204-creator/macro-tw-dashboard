@@ -69,6 +69,24 @@ export function layoutStacked(
   return out;
 }
 
+/**
+ * 上方標籤被推出窗格頂端時的補救：從最上面一行往下找第一個不和已畫標籤重疊的位置（不再閃 K 棒，
+ * 因為最上面幾行本來就在 K 棒上方）；找不到（到自己的符號為止都沒空位）回傳 null＝不畫。
+ * 近期事件擠在同一兩週時（例：2026/11 辭任、財報、APEC、復職、九合一），右邊幾筆會一路被推出頂端，
+ * 以前直接不畫，方塊在、字不見。
+ */
+export function placeFromTop(
+  it: { x: number; w: number; limitY: number },
+  placed: readonly { cx: number; cy: number; w: number; h: number }[],
+  h: number,
+  gap = 2,
+): number | null {
+  for (let cy = h / 2 + 1; cy + h / 2 <= it.limitY; cy += h + gap) {
+    if (!placed.some((p) => Math.abs(p.cx - it.x) < (p.w + it.w) / 2 + gap && Math.abs(p.cy - cy) < h + gap)) return cy;
+  }
+  return null;
+}
+
 type DrawTarget = Parameters<IPrimitivePaneRenderer['draw']>[0];
 
 const PAD_X = 3;
@@ -155,13 +173,8 @@ export class MarkerLabels implements ISeriesPrimitive<Time> {
         const base = vis.map((p) => ({ x: p.x, w: p.w, y: above ? p.y - SHAPE_OFFSET - h / 2 : p.y + SHAPE_OFFSET + h / 2, fixed: p.l.ghost }));
         const cys = layoutStacked(base, h, above ? -1 : 1, 2, lineBand);
         const overflow: Placed[] = [];
-        vis.forEach((p, i) => {
-          const cy = cys[i]!;
-          if (p.l.ghost) return;
-          if (cy - h / 2 < 0 || cy + h / 2 > mediaSize.height) {
-            overflow.push(p);
-            return;
-          }
+        const ghosts: { cx: number; cy: number; w: number; h: number }[] = [];
+        const paint = (p: Placed, cy: number): void => {
           // 被推離符號很遠（閃 K 棒／其他標籤）時畫一條細線連回符號，才知道是哪一根的
           const anchor = above ? p.y - SHAPE_OFFSET + 4 : p.y + SHAPE_OFFSET - 4;
           const edge = above ? cy + h / 2 : cy - h / 2;
@@ -185,7 +198,26 @@ export class MarkerLabels implements ISeriesPrimitive<Time> {
           ctx.fill();
           ctx.fillStyle = p.l.color;
           ctx.fillText(p.l.text, p.x, Math.round(cy));
+        };
+        vis.forEach((p, i) => {
+          const cy = cys[i]!;
+          if (p.l.ghost) {
+            ghosts.push({ cx: p.x, cy, w: p.w, h });
+            return;
+          }
+          if (cy - h / 2 < 0 || cy + h / 2 > mediaSize.height) {
+            overflow.push(p);
+            return;
+          }
+          paint(p, cy);
         });
+        // 上方被推出窗格頂端的：從最上面一行往下找空位補畫（連回符號的虛線照畫）
+        if (above) {
+          for (const p of overflow) {
+            const cy = placeFromTop({ x: p.x, w: p.w, limitY: p.y - SHAPE_OFFSET }, [...this.placed, ...ghosts], h);
+            if (cy !== null) paint(p, cy);
+          }
+        }
         return overflow;
       };
       // 下方先排；放不下（超出窗格底）的改放到 K 棒上方那一疊的最外層
