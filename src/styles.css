@@ -1216,6 +1216,33 @@ th {
   padding-bottom: 2px;
   border-bottom: 1px dashed var(--grid);
 }
+.events-past-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+}
+.ev-hist {
+  margin: 2px 0 4px;
+}
+.ev-hist p {
+  margin: 4px 0;
+}
+.ev-hist-row {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--grid);
+}
+.ev-hist-head {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.ev-hist-head .num {
+  color: var(--text-2);
+  font-weight: 400;
+  margin-right: 4px;
+}
 .events-past-toggle {
   border: 0;
   background: none;

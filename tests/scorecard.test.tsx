@@ -6,7 +6,7 @@ import { INDICATOR_MAP } from '../src/shared/indicators';
 import type { IndicatorOutlook } from '../src/shared/outlook';
 import type { IndicatorEval, Regime } from '../src/shared/regime';
 import { recentReleases, type ScheduledRelease } from '../src/shared/schedule';
-import { scorecardKey, updateScorecard, verdictOf, type ScorecardFile } from '../src/shared/scorecard';
+import { scorecardHistory, scorecardKey, updateScorecard, verdictOf, type ScorecardFile } from '../src/shared/scorecard';
 import type { Signal } from '../src/shared/types';
 
 const at = (s: string) => new Date(`${s}+08:00`);
@@ -105,5 +105,35 @@ describe('公布前預估 vs 公布後實際', () => {
     render(<EventsBar regime={regime} outlooks={{}} now={now} onSelect={() => {}} scorecard={null} />);
     fireEvent.click(screen.getByRole('button', { name: /過去 5 天已公布/ }));
     expect(document.querySelector('.ev-past-list')!.textContent).toContain('沒有預估紀錄');
+  });
+
+  it('命中紀錄：統計＋新→舊列表；沒有完成的顯示「尚無」', () => {
+    const now = at('2026-12-20T08:00:00');
+    const pre = (nowS: number, worst: number, best: number) => ({ at: '', now: nowS, best, worst, nowRegime: 'bear' as Signal, signals: {} });
+    const post = (score: number, regime: Signal) => ({ at: '', score, regime, signals: {}, own: 0, others: 0 });
+    const card: ScorecardFile = {
+      schemaVersion: 1,
+      updatedAt: '',
+      records: {
+        a: { kind: 'jobs', date: '2026-12-04', releaseAt: '2026-12-04T13:30:00.000Z', pre: pre(-0.4, -0.43, -0.32), post: post(-0.35, 'bear') },
+        b: { kind: 'fomc', date: '2026-12-09', releaseAt: '2026-12-09T19:00:00.000Z', pre: pre(-0.3, -0.32, -0.22), post: post(-0.1, 'neutral') },
+        c: { kind: 'cpi', date: '2026-12-18', releaseAt: '2026-12-18T13:30:00.000Z', pre: pre(-0.3, -0.3, -0.3) },
+        d: { kind: 'cpi', date: '2027-01-13', releaseAt: '2027-01-13T13:30:00.000Z', pre: pre(-0.3, -0.3, -0.3) },
+      },
+    };
+    const h = scorecardHistory(card, now);
+    expect(h.stats).toEqual({ done: 2, hit: 1, miss: 1, flips: 1, waiting: 1 });
+    expect(h.done.map((r) => r.kind)).toEqual(['fomc', 'jobs']);
+
+    const regime = { evals: [], score: 0, signal: 'neutral' } as unknown as Regime;
+    render(<EventsBar regime={regime} outlooks={{}} now={now} onSelect={() => {}} scorecard={card} />);
+    fireEvent.click(screen.getByRole('button', { name: /預估命中紀錄（✅ 1／⚠️ 1）/ }));
+    const box = document.querySelector('.ev-hist')!;
+    expect(box.textContent).toContain('共 2 次：✅ 區間內 1、⚠️ 區間外 1（命中 50%）');
+    expect([...box.querySelectorAll('.ev-hist-head')].map((x) => x.textContent)).toEqual(['12/10 FOMC 利率決議', '12/4 就業報告（非農／失業率）']);
+    cleanup();
+    render(<EventsBar regime={regime} outlooks={{}} now={now} onSelect={() => {}} scorecard={{ ...card, records: {} }} />);
+    fireEvent.click(screen.getByRole('button', { name: /預估命中紀錄（尚無）/ }));
+    expect(document.querySelector('.ev-hist')!.textContent).toContain('還沒有完成的紀錄');
   });
 });
