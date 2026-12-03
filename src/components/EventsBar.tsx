@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { jumpTo } from '../lib/jump';
 import { rangeText } from '../lib/outlookText';
-import { GEO_TYPE_TEXT, geoAtText, geoCountdown, geoIcon, geoStartAt, geoWhenText, upcomingGeo, type GeoEvent } from '../shared/geoEvents';
+import { GEO_TYPE_TEXT, geoAtText, geoCountdown, geoEndTaipei, geoIcon, geoStartAt, geoWhenText, recentGeo, upcomingGeo, type GeoEvent } from '../shared/geoEvents';
 import { INDICATOR_MAP } from '../shared/indicators';
 import {
   holidayCountdown,
@@ -12,16 +12,20 @@ import {
   holidayTitle,
   holidayWhenText,
   MARKET_TEXT,
+  recentHolidays,
   upcomingHolidays,
   type HolidaySpan,
 } from '../shared/marketHolidays';
 import { eventRange, type IndicatorOutlook } from '../shared/outlook';
 import type { Regime } from '../shared/regime';
 import {
+  agoText,
   countdownText,
   RELEASE_KINDS,
+  recentReleases,
   releaseAt,
   scheduleEndsSoon,
+  taipeiParts,
   upcomingReleases,
   whenText,
   type ReleaseKind,
@@ -44,6 +48,7 @@ export function EventsBar({
   icsPath?: string;
 }) {
   const [all, setAll] = useState(false);
+  const [showPast, setShowPast] = useState(false);
   const days = all ? 60 : 14;
   const list = upcomingReleases(now, days);
   // GDPNow 更新頻繁：只列最近一次，避免洗版
@@ -56,6 +61,22 @@ export function EventsBar({
     // 休市／提早收盤（交易所公告）：當地日期，排在當天最前面
     ...upcomingHolidays(now, days).map((h): Row => ({ at: holidayStartAt(h), h })),
   ].sort((a, b) => a.at.localeCompare(b.at));
+  // 過去 5 天已公布（預設收起）：同樣的列、灰字；GDPNow 只留最後一次
+  const pastList = recentReleases(now, PAST_DAYS);
+  const lastNow = pastList.filter((r) => r.kind === 'gdpnow').at(-1);
+  const pastRows: Row[] = [
+    ...pastList.filter((r) => RELEASE_KINDS[r.kind].importance === 'high' || r === lastNow).map((r): Row => ({ at: releaseAt(r), r })),
+    ...recentGeo(now, PAST_DAYS).map((g): Row => ({ at: geoStartAt(g), g })),
+    ...recentHolidays(now, PAST_DAYS).map((h): Row => ({ at: holidayStartAt(h), h })),
+  ].sort((a, b) => b.at.localeCompare(a.at));
+  const renderRow = (row: Row, past = false) =>
+    row.r ? (
+      <EventRow key={`${row.r.kind}-${row.r.date}`} r={row.r} regime={regime} outlooks={outlooks} now={now} onSelect={onSelect} past={past} />
+    ) : row.g ? (
+      <GeoRow key={row.g.id} g={row.g} now={now} past={past} />
+    ) : (
+      <HolidayRow key={holidayId(row.h)} h={row.h} now={now} past={past} />
+    );
   const holEnd = holidaysEndSoon(now);
   const stale = (Object.keys(RELEASE_KINDS) as ReleaseKind[])
     .map((k) => ({ k, end: scheduleEndsSoon(k, now) }))
@@ -77,26 +98,24 @@ export function EventsBar({
           </a>
         </span>
       </div>
+      {pastRows.length > 0 && (
+        <div className="events-past">
+          <button type="button" className="events-past-toggle" aria-expanded={showPast} onClick={() => setShowPast(!showPast)}>
+            {showPast ? '▾' : '▸'} 過去 {PAST_DAYS} 天已公布（{pastRows.length} 筆）
+          </button>
+          {showPast && <ul className="events-list ev-past-list">{pastRows.map((row) => renderRow(row, true))}</ul>}
+        </div>
+      )}
       {rows.length === 0 ? (
         <p className="muted small">這段期間沒有排定的公布</p>
       ) : (
-        <ul className="events-list">
-          {rows.map((row) =>
-            row.r ? (
-              <EventRow key={`${row.r.kind}-${row.r.date}`} r={row.r} regime={regime} outlooks={outlooks} now={now} onSelect={onSelect} />
-            ) : row.g ? (
-              <GeoRow key={row.g.id} g={row.g} now={now} />
-            ) : (
-              <HolidayRow key={holidayId(row.h)} h={row.h} now={now} />
-            ),
-          )}
-        </ul>
+        <ul className="events-list">{rows.map((row) => renderRow(row))}</ul>
       )}
       <div className="events-foot small muted">
         <button type="button" className="linkbtn" onClick={() => setAll(!all)}>
           {all ? '只看 14 天' : '看 60 天'}
         </button>
-        <span>台北時間；區間＝這次公布最好／最壞情況下的總分（只算這一項，美債、美元會另外反應）；台灣指標僅供參考；ADP、密大、零售銷售、財報季＝參考事件（不計分、不設提醒）；🌐＝重大事件（當地日期，人工清單、不計分）；🎤＝科技大會（台北時間）；📊＝NVIDIA 財報（台北時間）；🇺🇸🇹🇼 休市＝交易所公告（美股為美東日期；颱風等臨時休市不在內）</span>
+        <span>台北時間；區間＝這次公布最好／最壞情況下的總分（只算這一項，美債、美元會另外反應）；台灣指標僅供參考；ADP、密大、零售銷售、財報季＝參考事件（不計分、不設提醒）；🌐＝重大事件（當地日期，人工清單、不計分）；🎤＝科技大會（台北時間）；📊＝NVIDIA 財報（台北時間）；🇺🇸🇹🇼 休市＝交易所公告（美股為美東日期；颱風等臨時休市不在內）；「過去 5 天已公布」＝灰字、預設收起，只列日期不算區間</span>
       </div>
       {holEnd.length > 0 && (
         <p className="warn small">
@@ -112,20 +131,23 @@ export function EventsBar({
   );
 }
 
+/** 「過去 N 天已公布」的天數 */
+const PAST_DAYS = 5;
+
 type Row =
   | { at: string; r: ScheduledRelease; g?: undefined; h?: undefined }
   | { at: string; g: GeoEvent; r?: undefined; h?: undefined }
   | { at: string; h: HolidaySpan; r?: undefined; g?: undefined };
 
 /** 休市／提早收盤列：只提醒日期，不可點、不計分 */
-function HolidayRow({ h, now }: { h: HolidaySpan; now: Date }) {
-  const cd = holidayCountdown(h, now);
+function HolidayRow({ h, now, past = false }: { h: HolidaySpan; now: Date; past?: boolean }) {
+  const cd = past ? agoText(h.end, now) : holidayCountdown(h, now);
   const t = holidayTitle(h);
   const hint = holidayHint(h);
   return (
     <li>
       <button type="button" className="event ev-ref ev-hol" title={hint}>
-        <span className={`ev-cd${cd === '今天' || cd === '明天' || cd === '進行中' ? ' soon' : ''}`}>{cd}</span>
+        <span className={`ev-cd${!past && (cd === '今天' || cd === '明天' || cd === '進行中') ? ' soon' : ''}`}>{cd}</span>
         <span className="ev-main">
           <span className="ev-name">
             {t.head}
@@ -134,7 +156,7 @@ function HolidayRow({ h, now }: { h: HolidaySpan; now: Date }) {
           <span className="ev-when num">{holidayWhenText(h)}</span>
         </span>
         <span className="ev-impact small">
-          <span className="muted">不計分｜{hint}</span>
+          <span className="muted">{past ? '已結束｜' : ''}不計分｜{hint}</span>
         </span>
       </button>
     </li>
@@ -142,13 +164,13 @@ function HolidayRow({ h, now }: { h: HolidaySpan; now: Date }) {
 }
 
 /** 重大事件列：沒有數字可算門檻，只提醒日期；點了跳到跨市場對照（事後看加權 K 棒上的 ■ 標記） */
-function GeoRow({ g, now }: { g: GeoEvent; now: Date }) {
-  const cd = geoCountdown(g, now);
+function GeoRow({ g, now, past = false }: { g: GeoEvent; now: Date; past?: boolean }) {
+  const cd = past ? agoText(geoEndTaipei(g), now) : geoCountdown(g, now);
   const atText = geoAtText(g);
   return (
     <li>
       <button type="button" className="event ev-geo" onClick={() => jumpTo('sec-cm')} title={g.note}>
-        <span className={`ev-cd${cd === '今天' || cd === '明天' || cd === '進行中' ? ' soon' : ''}`}>{cd}</span>
+        <span className={`ev-cd${!past && (cd === '今天' || cd === '明天' || cd === '進行中') ? ' soon' : ''}`}>{cd}</span>
         <span className="ev-main">
           <span className="ev-name">
             {geoIcon(g)} {g.name}
@@ -157,7 +179,7 @@ function GeoRow({ g, now }: { g: GeoEvent; now: Date }) {
           <span className="ev-when num">{atText ?? `${geoWhenText(g)}${g.tentative ? '（待確認）' : ''}`}</span>
         </span>
         <span className="ev-impact small">
-          <span className="muted">不計分{g.note ? `｜${g.note}` : ''}</span>
+          <span className="muted">{past ? '已結束｜' : ''}不計分{g.note ? `｜${g.note}` : ''}</span>
         </span>
       </button>
     </li>
@@ -170,19 +192,22 @@ function EventRow({
   outlooks,
   now,
   onSelect,
+  past = false,
 }: {
   r: ScheduledRelease;
   regime: Regime;
   outlooks: Record<string, IndicatorOutlook>;
   now: Date;
   onSelect: (id: string) => void;
+  /** 已公布：倒數改「N天前」、不算區間 */
+  past?: boolean;
 }) {
   const def = RELEASE_KINDS[r.kind];
-  const range = eventRange(regime, r, outlooks);
+  const range = past ? null : eventRange(regime, r, outlooks);
   // PPI、PCE、台灣指標：權重 0，公布不會改變總分
   const unscored = def.indicators.every((id) => (INDICATOR_MAP[id]?.weight ?? 0) === 0);
   const flips = range && (range.best.regime !== range.now.regime || range.worst.regime !== range.now.regime);
-  const cd = countdownText(releaseAt(r), now);
+  const cd = past ? agoText(taipeiParts(releaseAt(r)).date, now) : countdownText(releaseAt(r), now);
   // 參考事件（ADP、密大、零售銷售、財報季）：網站沒有對應指標，不可點
   const target = def.indicators[0];
   return (
@@ -193,7 +218,7 @@ function EventRow({
         onClick={target ? () => onSelect(target) : undefined}
         title={def.hint}
       >
-        <span className={`ev-cd${cd === '今天' || cd === '明天' ? ' soon' : ''}`}>{cd}</span>
+        <span className={`ev-cd${!past && (cd === '今天' || cd === '明天') ? ' soon' : ''}`}>{cd}</span>
         <span className="ev-main">
           <span className="ev-name">
             {def.name}
@@ -202,7 +227,15 @@ function EventRow({
           <span className="ev-when num">{whenText(r)}</span>
         </span>
         <span className={`ev-impact small${flips ? ' flip' : ''}`}>
-          {range ? `${flips ? '⚠️ 可能翻轉結論：' : ''}${rangeText(range)}` : <span className="muted">{unscored ? `不計分${def.hint ? `｜${def.hint}` : ''}` : '—'}</span>}
+          {past ? (
+            <span className="muted">
+              已公布｜{unscored || !target ? '不計分' : '已計入總分，點看最新讀數'}
+            </span>
+          ) : range ? (
+            `${flips ? '⚠️ 可能翻轉結論：' : ''}${rangeText(range)}`
+          ) : (
+            <span className="muted">{unscored ? `不計分${def.hint ? `｜${def.hint}` : ''}` : '—'}</span>
+          )}
         </span>
       </button>
     </li>
