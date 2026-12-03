@@ -18,7 +18,7 @@ import {
 } from '../shared/marketHolidays';
 import { eventRange, type IndicatorOutlook } from '../shared/outlook';
 import { SIGNAL_LABEL, type Regime } from '../shared/regime';
-import { scorecardKey, verdictOf, type ScorecardFile, type ScoreRecord } from '../shared/scorecard';
+import { scorecardHistory, scorecardKey, verdictOf, type ScorecardFile, type ScoreRecord } from '../shared/scorecard';
 import {
   agoText,
   countdownText,
@@ -53,6 +53,7 @@ export function EventsBar({
 }) {
   const [all, setAll] = useState(false);
   const [showPast, setShowPast] = useState(false);
+  const [showHist, setShowHist] = useState(false);
   const days = all ? 60 : 14;
   const list = upcomingReleases(now, days);
   // GDPNow 更新頻繁：只列最近一次，避免洗版
@@ -111,12 +112,22 @@ export function EventsBar({
           </a>
         </span>
       </div>
-      {pastRows.length > 0 && (
+      {(pastRows.length > 0 || scorecard) && (
         <div className="events-past">
-          <button type="button" className="events-past-toggle" aria-expanded={showPast} onClick={() => setShowPast(!showPast)}>
-            {showPast ? '▾' : '▸'} 過去 {PAST_DAYS} 天已公布（{pastRows.length} 筆）
-          </button>
+          <div className="events-past-tools">
+            {pastRows.length > 0 && (
+              <button type="button" className="events-past-toggle" aria-expanded={showPast} onClick={() => setShowPast(!showPast)}>
+                {showPast ? '▾' : '▸'} 過去 {PAST_DAYS} 天已公布（{pastRows.length} 筆）
+              </button>
+            )}
+            {scorecard && (
+              <button type="button" className="events-past-toggle" aria-expanded={showHist} onClick={() => setShowHist(!showHist)}>
+                {showHist ? '▾' : '▸'} 📊 預估命中紀錄（{histLabel(scorecard, now)}）
+              </button>
+            )}
+          </div>
           {showPast && <ul className="events-list ev-past-list">{pastRows.map((row) => renderRow(row, true))}</ul>}
+          {showHist && scorecard && <ScoreHistory card={scorecard} now={now} />}
         </div>
       )}
       {rows.length === 0 ? (
@@ -285,4 +296,50 @@ function PastScore({ rec }: { rec: ScoreRecord | null }) {
       </span>
     </span>
   );
+}
+
+function histLabel(card: ScorecardFile, now: Date): string {
+  const { stats } = scorecardHistory(card, now);
+  return stats.done === 0 ? '尚無' : `✅ ${stats.hit}／⚠️ ${stats.miss}`;
+}
+
+/** 歷史命中紀錄：所有已有實際的事件（新→舊）＋統計 */
+function ScoreHistory({ card, now }: { card: ScorecardFile; now: Date }) {
+  const { done, stats } = scorecardHistory(card, now);
+  return (
+    <div className="ev-hist">
+      {stats.done === 0 ? (
+        <p className="small muted">
+          還沒有完成的紀錄：計分事件公布、資料進網站後才會出現{stats.waiting > 0 ? `（目前 ⏳ ${stats.waiting} 筆等資料）` : ''}。
+        </p>
+      ) : (
+        <p className="small ev-hist-sum">
+          共 <b>{stats.done}</b> 次：✅ 區間內 <b>{stats.hit}</b>、⚠️ 區間外 <b>{stats.miss}</b>（命中 {Math.round((stats.hit / stats.done) * 100)}%）
+          ；🔄 結論翻轉 {stats.flips} 次{stats.waiting > 0 ? `；⏳ ${stats.waiting} 筆等資料` : ''}
+        </p>
+      )}
+      {done.length > 0 && (
+        <ul className="events-list">
+          {done.map((r) => (
+            <li key={`${r.kind}@${r.releaseAt || r.date}`} className="ev-hist-row">
+              <span className="ev-hist-head">
+                <span className="num">{histDate(r)}</span> {RELEASE_KINDS[r.kind].name}
+              </span>
+              <span className="ev-impact small">
+                <PastScore rec={r} />
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="small muted">
+        ⚠️ 區間外不一定是預估錯：先看「其他」——同期美債、美元、股價變動大時，總分會被推出區間；「本項」才是這次公布本身的影響。
+      </p>
+    </div>
+  );
+}
+
+function histDate(r: ScoreRecord): string {
+  const d = r.releaseAt ? taipeiParts(r.releaseAt).date : r.date;
+  return `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
 }

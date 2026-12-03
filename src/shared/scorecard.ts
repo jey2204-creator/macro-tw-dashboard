@@ -157,3 +157,34 @@ export function verdictOf(rec: ScoreRecord): Verdict | null {
   const hi = Math.max(rec.pre.worst, rec.pre.best) + 0.005;
   return rec.post.score >= lo && rec.post.score <= hi ? 'in' : 'out';
 }
+
+export interface HitStats {
+  /** 已有實際的筆數 */
+  done: number;
+  hit: number;
+  miss: number;
+  /** 結論翻轉次數 */
+  flips: number;
+  /** 已公布、還在等資料進站 */
+  waiting: number;
+}
+
+/** 已有實際的紀錄（新→舊）＋命中統計 */
+export function scorecardHistory(card: ScorecardFile | null, now: Date): { done: ScoreRecord[]; stats: HitStats } {
+  const recs = Object.values(card?.records ?? {});
+  const t = now.getTime();
+  const done = recs
+    .filter((r) => r.pre && r.post)
+    .sort((a, b) => (b.releaseAt || b.date).localeCompare(a.releaseAt || a.date));
+  const hit = done.filter((r) => verdictOf(r) === 'in').length;
+  return {
+    done,
+    stats: {
+      done: done.length,
+      hit,
+      miss: done.length - hit,
+      flips: done.filter((r) => r.post!.regime !== r.pre!.nowRegime).length,
+      waiting: recs.filter((r) => r.pre && !r.post && r.releaseAt && Date.parse(r.releaseAt) <= t).length,
+    },
+  };
+}
