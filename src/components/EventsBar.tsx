@@ -314,8 +314,7 @@ function ScoreHistory({ card, now }: { card: ScorecardFile; now: Date }) {
         </p>
       ) : (
         <p className="small ev-hist-sum">
-          共 <b>{stats.done}</b> 次：✅ 區間內 <b>{stats.hit}</b>、⚠️ 區間外 <b>{stats.miss}</b>（命中 {Math.round((stats.hit / stats.done) * 100)}%）
-          ；🔄 結論翻轉 {stats.flips} 次{stats.waiting > 0 ? `；⏳ ${stats.waiting} 筆等資料` : ''}
+          共 <b>{stats.done}</b> 次：✅ 區間內 <b>{stats.hit}</b>、⚠️ 區間外 <b>{stats.miss}</b>（命中 {Math.round((stats.hit / stats.done) * 100)}%）{'；'}🔄 結論翻轉 {stats.flips} 次{stats.waiting > 0 ? `；⏳ ${stats.waiting} 筆等資料` : ''}
         </p>
       )}
       {done.length > 0 && (
