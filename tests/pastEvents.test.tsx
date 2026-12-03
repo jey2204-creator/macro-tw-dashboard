@@ -41,7 +41,7 @@ describe('事件列：過去 5 天已公布', () => {
     expect(upcomingHolidays(thx, 14).some((h) => h.start === '2026-11-26')).toBe(false);
   });
 
-  it('EventsBar：預設收起，點開後列出、最新的在最上面、灰字「N天前」', () => {
+  it('EventsBar：預設收起，點開後列出、日期早的在最上面、灰字「N天前」', () => {
     render(<EventsBar regime={regime} outlooks={{}} now={at('2026-12-03T08:00:00')} onSelect={() => {}} />);
     const toggle = screen.getByRole('button', { name: /過去 5 天已公布（\d+ 筆）/ });
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
@@ -51,6 +51,8 @@ describe('事件列：過去 5 天已公布', () => {
     const cds = [...list.querySelectorAll('.ev-cd')].map((x) => x.textContent);
     expect(cds.length).toBeGreaterThan(0);
     expect(cds.every((c) => /^(今天|昨天|\d天前)$/.test(c ?? ''))).toBe(true);
+    const ago = cds.map((c) => (c === '今天' ? 0 : c === '昨天' ? 1 : Number.parseInt(c ?? '', 10)));
+    expect(ago).toEqual([...ago].sort((a, b) => b - a));
     expect(list.querySelector('.soon')).toBeNull();
     expect(list.textContent).toContain('已公布');
     expect(list.textContent).not.toContain('總分 ');

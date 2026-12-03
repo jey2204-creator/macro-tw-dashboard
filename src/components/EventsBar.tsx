@@ -65,14 +65,14 @@ export function EventsBar({
     // 休市／提早收盤（交易所公告）：當地日期，排在當天最前面
     ...upcomingHolidays(now, days).map((h): Row => ({ at: holidayStartAt(h), h })),
   ].sort((a, b) => a.at.localeCompare(b.at));
-  // 過去 5 天已公布（預設收起）：同樣的列、灰字；GDPNow 只留最後一次
+  // 過去 5 天已公布（預設收起）：同樣的列、灰字、日期早的在上面（接著就是「接下來」）；GDPNow 只留最後一次
   const pastList = recentReleases(now, PAST_DAYS);
   const lastNow = pastList.filter((r) => r.kind === 'gdpnow').at(-1);
   const pastRows: Row[] = [
     ...pastList.filter((r) => RELEASE_KINDS[r.kind].importance === 'high' || r === lastNow).map((r): Row => ({ at: releaseAt(r), r })),
     ...recentGeo(now, PAST_DAYS).map((g): Row => ({ at: geoStartAt(g), g })),
     ...recentHolidays(now, PAST_DAYS).map((h): Row => ({ at: holidayStartAt(h), h })),
-  ].sort((a, b) => b.at.localeCompare(a.at));
+  ].sort((a, b) => a.at.localeCompare(b.at));
   const renderRow = (row: Row, past = false) =>
     row.r ? (
       <EventRow
