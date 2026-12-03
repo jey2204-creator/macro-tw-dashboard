@@ -16,7 +16,7 @@ import { TwValuationPanel } from './components/TwValuationPanel';
 import { UsRiskPanel } from './components/UsRiskPanel';
 import { UsValuationPanel } from './components/UsValuationPanel';
 import { ShippingPanel } from './components/ShippingPanel';
-import { useBacktest, useCalendar, useBreadthStress, useForeignChips, useMarginStress, useSummary } from './hooks/useData';
+import { useBacktest, useCalendar, useBreadthStress, useForeignChips, useMarginStress, useScorecard, useSummary } from './hooks/useData';
 import { buildRow } from './lib/rows';
 import { loadList, loadPref, savePref } from './lib/storage';
 import { formatTaipeiDateTime, todayInTaipei } from './shared/dates';
@@ -98,6 +98,7 @@ export default function App() {
   const breadthStress = useBreadthStress(summary?.generatedAt ?? null);
   const breadthStressOtc = useBreadthStress(summary?.generatedAt ?? null, 'breadth-stress-otc');
   const foreignChips = useForeignChips(summary?.generatedAt ?? null);
+  const scorecard = useScorecard(summary?.generatedAt ?? null);
   const releases = useMemo(
     () => (summary ? releasesByIndicator(calendar, summary, new Date(nowMs)) : {}),
     [calendar, summary, nowMs],
@@ -196,6 +197,7 @@ export default function App() {
               outlooks={outlooks}
               now={new Date(nowMs)}
               onSelect={setSelected}
+              scorecard={scorecard}
               icsPath={`${import.meta.env.BASE_URL}data/macro-events.ics`}
             />
             <IndicatorTable

@@ -1227,7 +1227,18 @@ th {
 }
 .ev-past-list {
   margin-top: 2px;
+}
+/* 已公布：日期與名稱灰掉，預估 vs 實際保持可讀 */
+.ev-past-list .ev-cd,
+.ev-past-list .ev-main,
+.ev-past-list .ev-impact > .muted {
   opacity: 0.62;
+}
+.ev-score b {
+  font-weight: 700;
+}
+.ev-score.out b {
+  color: var(--warn, #b45309);
 }
 .events-foot {
   display: flex;

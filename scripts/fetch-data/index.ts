@@ -12,6 +12,7 @@ import { writeFactsetEps } from './writeFactsetEps';
 import { writeForeignChips } from './writeForeignChips';
 import { lastBreadth, lastBreadthOtc, writeMarginStress } from './writeMarginStress';
 import { writeMsciTw } from './writeMsciTw';
+import { writeScorecard } from './writeScorecard';
 import { runPipeline } from './pipeline';
 
 function arg(name: string): string | undefined {
@@ -49,6 +50,13 @@ async function main() {
     console.log(`[ics] macro-events.ics ${await writeIcs(outDir)} 個事件`);
   } catch (e) {
     console.warn('[ics] 略過：', e instanceof Error ? e.message : e);
+  }
+  // 公布前預估 vs 公布後實際（參考用）失敗不影響資料更新
+  try {
+    const [pre, post] = await writeScorecard(outDir);
+    console.log(`[scorecard] 有預估 ${pre} 筆、有實際 ${post} 筆`);
+  } catch (e) {
+    console.warn('[scorecard] 略過：', e instanceof Error ? e.message : e);
   }
   // 回測失敗不影響資料更新
   try {

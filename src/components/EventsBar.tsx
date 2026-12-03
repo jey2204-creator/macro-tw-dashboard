@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { jumpTo } from '../lib/jump';
-import { rangeText } from '../lib/outlookText';
+import { fmtScore, rangeText } from '../lib/outlookText';
 import { GEO_TYPE_TEXT, geoAtText, geoCountdown, geoEndTaipei, geoIcon, geoStartAt, geoWhenText, recentGeo, upcomingGeo, type GeoEvent } from '../shared/geoEvents';
 import { INDICATOR_MAP } from '../shared/indicators';
 import {
@@ -17,7 +17,8 @@ import {
   type HolidaySpan,
 } from '../shared/marketHolidays';
 import { eventRange, type IndicatorOutlook } from '../shared/outlook';
-import type { Regime } from '../shared/regime';
+import { SIGNAL_LABEL, type Regime } from '../shared/regime';
+import { scorecardKey, verdictOf, type ScorecardFile, type ScoreRecord } from '../shared/scorecard';
 import {
   agoText,
   countdownText,
@@ -38,12 +39,15 @@ export function EventsBar({
   outlooks,
   now,
   onSelect,
+  scorecard = null,
   icsPath = 'data/macro-events.ics',
 }: {
   regime: Regime;
   outlooks: Record<string, IndicatorOutlook>;
   now: Date;
   onSelect: (id: string) => void;
+  /** 公布前預估 vs 公布後實際（選用） */
+  scorecard?: ScorecardFile | null;
   /** 行事曆檔路徑（含網站 base） */
   icsPath?: string;
 }) {
@@ -71,7 +75,16 @@ export function EventsBar({
   ].sort((a, b) => b.at.localeCompare(a.at));
   const renderRow = (row: Row, past = false) =>
     row.r ? (
-      <EventRow key={`${row.r.kind}-${row.r.date}`} r={row.r} regime={regime} outlooks={outlooks} now={now} onSelect={onSelect} past={past} />
+      <EventRow
+        key={`${row.r.kind}-${row.r.date}`}
+        r={row.r}
+        regime={regime}
+        outlooks={outlooks}
+        now={now}
+        onSelect={onSelect}
+        past={past}
+        rec={past ? (scorecard?.records[scorecardKey(row.r)] ?? null) : null}
+      />
     ) : row.g ? (
       <GeoRow key={row.g.id} g={row.g} now={now} past={past} />
     ) : (
@@ -115,7 +128,7 @@ export function EventsBar({
         <button type="button" className="linkbtn" onClick={() => setAll(!all)}>
           {all ? '只看 14 天' : '看 60 天'}
         </button>
-        <span>台北時間；區間＝這次公布最好／最壞情況下的總分（只算這一項，美債、美元會另外反應）；台灣指標僅供參考；ADP、密大、零售銷售、財報季＝參考事件（不計分、不設提醒）；🌐＝重大事件（當地日期，人工清單、不計分）；🎤＝科技大會（台北時間）；📊＝NVIDIA 財報（台北時間）；🇺🇸🇹🇼 休市＝交易所公告（美股為美東日期；颱風等臨時休市不在內）；「過去 5 天已公布」＝灰字、預設收起，只列日期不算區間</span>
+        <span>台北時間；區間＝這次公布最好／最壞情況下的總分（只算這一項，美債、美元會另外反應）；台灣指標僅供參考；ADP、密大、零售銷售、財報季＝參考事件（不計分、不設提醒）；🌐＝重大事件（當地日期，人工清單、不計分）；🎤＝科技大會（台北時間）；📊＝NVIDIA 財報（台北時間）；🇺🇸🇹🇼 休市＝交易所公告（美股為美東日期；颱風等臨時休市不在內）；「過去 5 天已公布」＝灰字、預設收起；計分事件列出公布前最後一次的預估區間 → 實際總分（✅ 落在區間內、⚠️ 區間外），並拆成「本項」（這次公布本身）與「其他」（同期美債、美元、股價等變動），從 2026-12 上線起累積，參考用</span>
       </div>
       {holEnd.length > 0 && (
         <p className="warn small">
@@ -193,6 +206,7 @@ function EventRow({
   now,
   onSelect,
   past = false,
+  rec = null,
 }: {
   r: ScheduledRelease;
   regime: Regime;
@@ -201,6 +215,8 @@ function EventRow({
   onSelect: (id: string) => void;
   /** 已公布：倒數改「N天前」、不算區間 */
   past?: boolean;
+  /** 已公布事件的預估／實際紀錄 */
+  rec?: ScoreRecord | null;
 }) {
   const def = RELEASE_KINDS[r.kind];
   const range = past ? null : eventRange(regime, r, outlooks);
@@ -228,9 +244,11 @@ function EventRow({
         </span>
         <span className={`ev-impact small${flips ? ' flip' : ''}`}>
           {past ? (
-            <span className="muted">
-              已公布｜{unscored || !target ? '不計分' : '已計入總分，點看最新讀數'}
-            </span>
+            unscored || !target ? (
+              <span className="muted">已公布｜不計分</span>
+            ) : (
+              <PastScore rec={rec} />
+            )
           ) : range ? (
             `${flips ? '⚠️ 可能翻轉結論：' : ''}${rangeText(range)}`
           ) : (
@@ -239,5 +257,32 @@ function EventRow({
         </span>
       </button>
     </li>
+  );
+}
+
+/** 已公布計分事件：公布前預估 → 實際 */
+function PastScore({ rec }: { rec: ScoreRecord | null }) {
+  if (!rec?.pre) return <span className="muted">已公布｜已計入總分（上線前公布，沒有預估紀錄），點看最新讀數</span>;
+  const { pre, post } = rec;
+  const lo = Math.min(pre.worst, pre.best);
+  const hi = Math.max(pre.worst, pre.best);
+  const est = Math.abs(hi - lo) < 0.005 ? fmtScore(lo) : `${fmtScore(lo)}～${fmtScore(hi)}`;
+  if (!post)
+    return (
+      <span className="ev-score">
+        預估 {est} → <span className="muted">⏳ 資料尚未進網站</span>
+      </span>
+    );
+  const v = verdictOf(rec);
+  const flipped = post.regime !== pre.nowRegime;
+  return (
+    <span className={`ev-score${v === 'out' ? ' out' : ''}`}>
+      預估 {est} → 實際 <b className="num">{fmtScore(post.score)}</b>
+      {v === 'in' ? ' ✅ 區間內' : ' ⚠️ 區間外'}
+      {flipped && `｜🔄 ${SIGNAL_LABEL[pre.nowRegime]}→${SIGNAL_LABEL[post.regime]}`}
+      <span className="muted">
+        ｜本項 {fmtScore(post.own)}、其他 {fmtScore(post.others)}
+      </span>
+    </span>
   );
 }
