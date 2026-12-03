@@ -36,8 +36,8 @@ export interface GeoEvent {
 
 /** 每個日曆年最多幾筆（不含科技大會、財報、戰爭、突發）：超過代表清單開始洗版，要先刪再加 */
 export const GEO_MAX_PER_YEAR = 10;
-/** 科技大會每年最多幾筆（GTC、CES、COMPUTEX、TPCA、SEMICON、OCP 各一）：另計，不擠掉政經事件 */
-export const GEO_MAX_TECH_PER_YEAR = 6;
+/** 科技大會每年最多幾筆（GTC、CES、COMPUTEX、TPCA、SEMICON、OCP 各一，加 GTC 區域場一場，例：2026 GTC DC）：另計，不擠掉政經事件 */
+export const GEO_MAX_TECH_PER_YEAR = 7;
 /** 戰爭轉折日每年最多幾筆（2026 年俄烏＋美伊同時進行，另計才不會擠掉峰會、選舉） */
 export const GEO_MAX_WAR_PER_YEAR = 8;
 /** 突發事件每年最多幾筆（事後回補的黑天鵝：九一一、雷曼、COVID 等；2026 黃仁勳辭任、復職）：另計 */
