@@ -852,6 +852,16 @@
       "source": "https://www.news.cn/world/20261112/e9ed7534696e442a84cc3634c7161414/c.html"
     },
     {
+      "id": "nvda-huang-resign-2026",
+      "type": "shock",
+      "name": "黃仁勳辭任 NVIDIA 執行長",
+      "short": "黃仁勳辭任",
+      "start": "2026-11-12",
+      "react": "2026-11-13",
+      "note": "NVIDIA 美國時間 11/12（四）公告黃仁勳辭去總裁、執行長、董事，財務長 Kress 代理（台北 11/12 晚間，台股已收盤）。台股 11/12 已先跌 1,165 點（−2.6%，消化董事會可能換人的報導），11/13 反漲 583 點（+1.35%），之後連跌到 11/20 收 36,033（比 11/11 收盤低 18.6%）",
+      "source": "https://www.sec.gov/Archives/edgar/data/0001045810/000104581026000082/nvidiaannouncesceotransiti.htm"
+    },
+    {
       "id": "nvda-2026-11",
       "type": "earnings",
       "name": "NVIDIA 財報（FY27 Q3）",
@@ -872,6 +882,16 @@
       "react": "2026-11-20",
       "note": "11/19 場邊川習會（今年第三次）與美中俄三方會晤；通過「深圳展望」，無新關稅承諾",
       "source": "https://www.cna.com.tw/news/acn/202611190372.aspx"
+    },
+    {
+      "id": "nvda-huang-return-2026",
+      "type": "shock",
+      "name": "黃仁勳復職 NVIDIA 執行長",
+      "short": "黃仁勳復職",
+      "start": "2026-11-23",
+      "react": "2026-11-24",
+      "note": "NVIDIA 美國時間 11/23（一）公告董事會一致通過恢復黃仁勳總裁、執行長、董事職務，離開 11 天（台北 11/23 晚間）。NVIDIA 當天漲 31.5%、費半漲 14%；台股 11/24 漲 3,310 點（+8.99%）收 40,122，史上最大收盤漲點，隔天 11/25 回跌 1,927 點。突發類裡少數的利多",
+      "source": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000090/nov23pressrelease.htm"
     },
     {
       "id": "tw-local-2026",

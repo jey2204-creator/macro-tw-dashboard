@@ -40,7 +40,7 @@ export const GEO_MAX_PER_YEAR = 10;
 export const GEO_MAX_TECH_PER_YEAR = 6;
 /** 戰爭轉折日每年最多幾筆（2026 年俄烏＋美伊同時進行，另計才不會擠掉峰會、選舉） */
 export const GEO_MAX_WAR_PER_YEAR = 8;
-/** 突發事件每年最多幾筆（事後回補的黑天鵝：九一一、雷曼、COVID 等）：另計 */
+/** 突發事件每年最多幾筆（事後回補的黑天鵝：九一一、雷曼、COVID 等；2026 黃仁勳辭任、復職）：另計 */
 export const GEO_MAX_SHOCK_PER_YEAR = 3;
 /** 財報每年最多幾筆（NVIDIA 一季一次）：另計 */
 export const GEO_MAX_EARNINGS_PER_YEAR = 4;
