@@ -70,8 +70,9 @@ export function layoutStacked(
 }
 
 /**
- * 上方標籤被推出窗格頂端時的補救：從最上面一行往下找第一個不和已畫標籤重疊的位置（不再閃 K 棒，
- * 因為最上面幾行本來就在 K 棒上方）；找不到（到自己的符號為止都沒空位）回傳 null＝不畫。
+ * 上方標籤被推出窗格頂端時的補救：由上往下、每 2px 找一個不和已畫標籤重疊的位置；同一高度先試正中，
+ * 再試往右、往左平移（最多半個字寬，方塊仍在字的正下方範圍內）。不再閃 K 棒。
+ * 到自己的符號為止都沒空位回傳 null＝不畫。
  * 近期事件擠在同一兩週時（例：2026/11 辭任、財報、APEC、復職、九合一），右邊幾筆會一路被推出頂端，
  * 以前直接不畫，方塊在、字不見。
  */
@@ -79,10 +80,17 @@ export function placeFromTop(
   it: { x: number; w: number; limitY: number },
   placed: readonly { cx: number; cy: number; w: number; h: number }[],
   h: number,
+  width: number,
   gap = 2,
-): number | null {
-  for (let cy = h / 2 + 1; cy + h / 2 <= it.limitY; cy += h + gap) {
-    if (!placed.some((p) => Math.abs(p.cx - it.x) < (p.w + it.w) / 2 + gap && Math.abs(p.cy - cy) < h + gap)) return cy;
+): { x: number; cy: number } | null {
+  const shifts = [0];
+  for (let d = 4; d <= it.w / 2; d += 4) shifts.push(d, -d);
+  for (let cy = h / 2 + 1; cy + h / 2 <= it.limitY; cy += 2) {
+    for (const d of shifts) {
+      const x = it.x + d;
+      if (x - it.w / 2 < 0 || x + it.w / 2 > width) continue;
+      if (!placed.some((p) => Math.abs(p.cx - x) < (p.w + it.w) / 2 + gap && Math.abs(p.cy - cy) < h + gap)) return { x, cy };
+    }
   }
   return null;
 }
@@ -174,7 +182,7 @@ export class MarkerLabels implements ISeriesPrimitive<Time> {
         const cys = layoutStacked(base, h, above ? -1 : 1, 2, lineBand);
         const overflow: Placed[] = [];
         const ghosts: { cx: number; cy: number; w: number; h: number }[] = [];
-        const paint = (p: Placed, cy: number): void => {
+        const paint = (p: Placed, cy: number, lx = p.x): void => {
           // 被推離符號很遠（閃 K 棒／其他標籤）時畫一條細線連回符號，才知道是哪一根的
           const anchor = above ? p.y - SHAPE_OFFSET + 4 : p.y + SHAPE_OFFSET - 4;
           const edge = above ? cy + h / 2 : cy - h / 2;
@@ -190,14 +198,14 @@ export class MarkerLabels implements ISeriesPrimitive<Time> {
             ctx.setLineDash([]);
             ctx.globalAlpha = 1;
           }
-          this.placed.push({ cx: p.x, cy, w: p.w, h });
-          const left = Math.round(p.x - p.w / 2) + 0.5;
+          this.placed.push({ cx: lx, cy, w: p.w, h });
+          const left = Math.round(lx - p.w / 2) + 0.5;
           ctx.beginPath();
           ctx.roundRect(left, Math.round(cy - h / 2) + 0.5, p.w, h, 2);
           ctx.fillStyle = this.style.background;
           ctx.fill();
           ctx.fillStyle = p.l.color;
-          ctx.fillText(p.l.text, p.x, Math.round(cy));
+          ctx.fillText(p.l.text, lx, Math.round(cy));
         };
         vis.forEach((p, i) => {
           const cy = cys[i]!;
@@ -211,11 +219,11 @@ export class MarkerLabels implements ISeriesPrimitive<Time> {
           }
           paint(p, cy);
         });
-        // 上方被推出窗格頂端的：從最上面一行往下找空位補畫（連回符號的虛線照畫）
+        // 上方被推出窗格頂端的：由上往下找空位補畫，必要時左右平移（連回符號的虛線照畫）
         if (above) {
           for (const p of overflow) {
-            const cy = placeFromTop({ x: p.x, w: p.w, limitY: p.y - SHAPE_OFFSET }, [...this.placed, ...ghosts], h);
-            if (cy !== null) paint(p, cy);
+            const at = placeFromTop({ x: p.x, w: p.w, limitY: p.y - SHAPE_OFFSET }, [...this.placed, ...ghosts], h, mediaSize.width);
+            if (at) paint(p, at.cy, at.x);
           }
         }
         return overflow;
