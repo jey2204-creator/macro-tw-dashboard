@@ -598,6 +598,6 @@ export function fomcBrief(now: Date, schedule: readonly ScheduledRelease[] = SCH
     .filter(([y]) => Number(y) >= year)
     .map(([y, t]) => `${y} 年 ${t}`);
   const parts = [`FOMC 慣例一年 ${FOMC_MEETINGS_PER_YEAR} 次`, ...notes];
-  if (next) parts.push(`下次決議 ${whenText(next)}・${countdownText(releaseAt(next), now)}${next.note ? `（${next.note}）` : ''}`);
+  if (next) parts.push(`下次決議 ${whenText(next)}・${countdownText(releaseAt(next), now)}${next.note?.includes('SEP') ? '・附 SEP' : ''}`);
   return { text: parts.join('｜'), next };
 }
