@@ -102,8 +102,9 @@ export function buildIcs(opts: {
       'BEGIN:VEVENT',
       `UID:${r.kind}-${r.date}@macro-tw-dashboard`,
       `DTSTAMP:${dtstamp}`,
-      `DTSTART:${stamp(at)}`,
-      'DURATION:PT15M',
+      ...(r.allDay
+        ? [`DTSTART;VALUE=DATE:${r.date.replace(/-/g, '')}`, `DTEND;VALUE=DATE:${addDays(r.date, 1).replace(/-/g, '')}`]
+        : [`DTSTART:${stamp(at)}`, 'DURATION:PT15M']),
       `SUMMARY:${esc(`${isTw ? '🇹🇼' : '🇺🇸'} ${kind.name}${r.note ? `（${r.note}）` : ''}`)}`,
       `DESCRIPTION:${esc(desc.join('\n'))}`,
       `URL:${SITE}`,

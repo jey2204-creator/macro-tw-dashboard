@@ -896,6 +896,10 @@ th {
 .ms .verdict.ms-zone {
   color: var(--err);
 }
+.pi-fomc {
+  margin: 2px 0 4px;
+  line-height: 1.5;
+}
 .ms-rule {
   margin: 4px 0 8px;
   line-height: 1.5;
