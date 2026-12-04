@@ -7,6 +7,8 @@ import { daysBetween, todayInTaipei } from './dates';
  *  - CPI、PPI、就業報告（非農＋失業率）：BLS https://www.bls.gov/schedule/news_release/cpi.htm、ppi.htm、empsit.htm
  *  - GDP、PCE（Personal Income and Outlays，與 GDP 同日）：BEA https://www.bea.gov/news/schedule/full（2027 年見 next-year）
  *  - FOMC：Fed https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm（會議日為暫定，前一次會議確認）
+ *    2026-12-04 查證：Fed 2026-11-12 公布 2027 年修訂版（monetary20261112a）——10/26–27 改為策略會議、不公布決議；
+ *    原訂 12/7–8 提前到 11/16–17；下一場 2028-01-25～26。2027 年哪幾場附經濟預測（SEP）尚未標示
  *  - GDPNow：Atlanta Fed https://www.atlantafed.org/cqer/research/gdpnow（只公布到年底，約每月更新一次清單）
  *
  * 時間一律為**美東當地時間**，換算台北時間時自動處理夏令時間
@@ -35,6 +37,7 @@ export type ReleaseKind =
   | 'gdp'
   | 'pce'
   | 'fomc'
+  | 'fomc_strategy'
   | 'gdpnow'
   | 'adp'
   | 'umich'
@@ -61,6 +64,8 @@ export interface ReleaseKindDef {
   reference?: true;
   /** 事件列第二行的一句話說明（參考事件用） */
   hint?: string;
+  /** 不定期事件（FOMC 策略會議）：清單用完不提示「日程即將用完」 */
+  irregular?: true;
 }
 
 export const RELEASE_KINDS: Record<ReleaseKind, ReleaseKindDef> = {
@@ -70,6 +75,16 @@ export const RELEASE_KINDS: Record<ReleaseKind, ReleaseKindDef> = {
   gdp: { kind: 'gdp', name: 'GDP', indicators: ['gdp'], importance: 'high', source: 'BEA' },
   pce: { kind: 'pce', name: 'PCE 物價（個人所得與支出）', indicators: ['pce', 'core_pce'], importance: 'high', source: 'BEA' },
   fomc: { kind: 'fomc', name: 'FOMC 利率決議', indicators: ['fed'], importance: 'high', source: 'Federal Reserve' },
+  fomc_strategy: {
+    kind: 'fomc_strategy',
+    name: 'FOMC 策略會議',
+    indicators: [],
+    importance: 'high',
+    source: 'Federal Reserve',
+    reference: true,
+    irregular: true,
+    hint: '只討論貨幣政策策略，不公布利率決議；2027 年利率決議只有 7 次',
+  },
   gdpnow: { kind: 'gdpnow', name: 'GDPNow 更新', indicators: ['gdpnow'], importance: 'low', source: 'Atlanta Fed' },
   adp: {
     kind: 'adp',
@@ -128,6 +143,8 @@ export interface ScheduledRelease {
   note?: string;
   /** 時間為約略（GDPNow 通常在來源數據公布後數小時內更新） */
   approx?: boolean;
+  /** 沒有公布時刻的全天事件（FOMC 策略會議）：只顯示美東日期，行事曆為全天事件 */
+  allDay?: true;
 }
 
 const m = (y: number, mo: number) => `${y}-${String(mo).padStart(2, '0')}-01`;
@@ -223,19 +240,28 @@ const PCE: [string, string][] = [
   ['2027-12-22', m(2027, 11)],
 ];
 
-/** FOMC 會議第二天（14:00 ET 公布決議）；* 為附經濟預測（SEP）的會議 */
-const FOMC: [string, boolean][] = [
+/** FOMC 會議第二天（14:00 ET 公布決議）；true＝附經濟預測（SEP）、null＝Fed 尚未標示 */
+const FOMC: [string, boolean | null][] = [
   ['2026-10-28', false],
   ['2026-12-09', true],
-  ['2027-01-27', false],
-  ['2027-03-17', true],
-  ['2027-04-28', false],
-  ['2027-06-09', true],
-  ['2027-07-28', false],
-  ['2027-09-15', true],
-  ['2027-10-27', false],
-  ['2027-12-08', true],
+  ['2027-01-27', null],
+  ['2027-03-17', null],
+  ['2027-04-28', null],
+  ['2027-06-09', null],
+  ['2027-07-28', null],
+  ['2027-09-15', null],
+  ['2027-11-17', null],
+  ['2028-01-26', null],
 ];
+
+/** FOMC 策略會議（第二天；只討論貨幣政策策略、不公布決議）：[日期, 會議期間] */
+const FOMC_STRATEGY: [string, string][] = [['2027-10-27', '10/26–27']];
+
+/** 慣例一年 8 次例行會議；與慣例不同的年份在這裡註明（政策利率面板的 FOMC 說明列） */
+export const FOMC_MEETINGS_PER_YEAR = 8;
+export const FOMC_YEAR_NOTES: Record<number, string> = {
+  2027: '7 次決議＋1 次策略會議（10/26–27，不決議）；年底那場提前到 11/16–17',
+};
 
 /** GDPNow 更新日（Atlanta Fed 公布的清單，只到年底）：[日期, 時間, 預估的季度] */
 const GDPNOW: [string, string, string, string?][] = [
@@ -423,6 +449,14 @@ export const SCHEDULE: ScheduledRelease[] = [
     period: null,
     note: sep ? '含經濟預測（SEP）' : undefined,
   })),
+  ...FOMC_STRATEGY.map(([date, span]): ScheduledRelease => ({
+    kind: 'fomc_strategy',
+    date,
+    timeET: '14:00',
+    period: null,
+    note: `${span}，不公布決議`,
+    allDay: true,
+  })),
   ...GDPNOW.map(([date, timeET, period, note]): ScheduledRelease => ({
     kind: 'gdpnow',
     date,
@@ -509,7 +543,7 @@ export function agoText(date: string, now: Date): string {
 /** 某類日程最後一筆日期；距今少於 warnDays 天時 UI 提示「日程待更新」 */
 export function scheduleEndsSoon(kind: ReleaseKind, now: Date, warnDays = 30, schedule: readonly ScheduledRelease[] = SCHEDULE): string | null {
   const last = schedule.filter((r) => r.kind === kind).at(-1);
-  if (!last) return null;
+  if (!last || RELEASE_KINDS[kind].irregular) return null;
   const today = todayInTaipei(now);
   return daysBetween(today, last.date) < warnDays ? last.date : null;
 }
@@ -547,7 +581,23 @@ export function countdownText(iso: string, now: Date): string {
 
 /** 顯示用：「11/10（二）21:30」 */
 export function whenText(r: ScheduledRelease): string {
+  if (r.allDay) {
+    const dow = '日一二三四五六'[new Date(`${r.date}T12:00:00Z`).getUTCDay()];
+    return `${r.date.slice(5, 7)}/${r.date.slice(8, 10)}（${dow}）美東日期`;
+  }
   const p = taipeiParts(releaseAt(r));
   return `${p.md}（${p.dow}）${p.hm}${r.approx ? ' 後' : ''}`;
 }
 
+
+/** 政策利率面板的 FOMC 說明列：一年幾次、與慣例不同的年份、下次利率決議 */
+export function fomcBrief(now: Date, schedule: readonly ScheduledRelease[] = SCHEDULE): { text: string; next: ScheduledRelease | null } {
+  const next = nextReleaseFor('fed', now, schedule);
+  const year = Number(todayInTaipei(now).slice(0, 4));
+  const notes = Object.entries(FOMC_YEAR_NOTES)
+    .filter(([y]) => Number(y) >= year)
+    .map(([y, t]) => `${y} 年 ${t}`);
+  const parts = [`FOMC 慣例一年 ${FOMC_MEETINGS_PER_YEAR} 次`, ...notes];
+  if (next) parts.push(`下次決議 ${whenText(next)}・${countdownText(releaseAt(next), now)}${next.note ? `（${next.note}）` : ''}`);
+  return { text: parts.join('｜'), next };
+}

@@ -219,7 +219,7 @@ export default function App() {
               summary={summary}
               now={new Date(nowMs)}
             />
-            <PolicyInflationPanel version={summary.generatedAt} themeKey={themeKey} foreign={foreignChips} />
+            <PolicyInflationPanel version={summary.generatedAt} themeKey={themeKey} foreign={foreignChips} now={new Date(nowMs)} />
             <TwValuationPanel version={summary.generatedAt} themeKey={themeKey} />
             <UsValuationPanel version={summary.generatedAt} themeKey={themeKey} />
             <UsRiskPanel version={summary.generatedAt} themeKey={themeKey} />

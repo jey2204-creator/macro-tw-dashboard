@@ -43,6 +43,7 @@ import { expAt, expBaselines, expSamples, expStats } from '../shared/inflExpect'
 import { baseDateLabel } from '../lib/breadthPct';
 import { CRASH_PCT, FX_GROUP_TEXT, FX_LOOKBACK_MONTHS, fxPctLine, fxSamples, fxStats, hikeCycles, spliceCloses, spliceUsdTwd, type FxStat } from '../shared/fedFx';
 import { daysBetween } from '../shared/dates';
+import { fomcBrief } from '../shared/schedule';
 import {
   FED_TARGET,
   REAL_RATE_STATE_TEXT,
@@ -161,6 +162,8 @@ interface Props {
   themeKey: string;
   /** 外資籌碼對照的資料（第五格外資買賣超用；沒有就不顯示開關） */
   foreign?: ForeignChipsFile | null;
+  /** 現在時間（FOMC 說明列的倒數用；沒給就用資料時間） */
+  now?: Date;
 }
 
 /** 第五格一次一個：美國 GDP 成長率／就業（非農＋失業率）／油價／外資買賣超／關 */
@@ -191,7 +194,7 @@ function fcIndexAt(rows: ForeignChipsFile['rows'], date: string): number | null 
   return ans;
 }
 
-export function PolicyInflationPanel({ version, themeKey, foreign = null }: Props) {
+export function PolicyInflationPanel({ version, themeKey, foreign = null, now }: Props) {
   const sectionRef = useRef<HTMLElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
@@ -885,6 +888,9 @@ export function PolicyInflationPanel({ version, themeKey, foreign = null }: Prop
   const spreadText = (v: number | null) =>
     v === null ? '' : v <= -0.25 ? '市場押降息' : v >= 0.25 ? '市場押升息' : '市場押不變';
 
+  // FOMC 說明列的倒數：優先用現在時間，其次資料時間
+  const fomcNow = now ?? (Number.isNaN(Date.parse(version)) ? new Date() : new Date(version));
+
   const failed = IDS.flatMap((id) =>
     files[id]?.status === 'error' && !OPTIONAL_IDS.has(id) ? [`${id}：${(files[id] as { error: string }).error}`] : [],
   );
@@ -913,6 +919,8 @@ export function PolicyInflationPanel({ version, themeKey, foreign = null }: Prop
           )}
         </p>
       )}
+
+      <p className="small muted pi-fomc">🗓 {fomcBrief(fomcNow).text}</p>
 
       <PanelNote>
         <p className="small muted ms-rule">
