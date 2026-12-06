@@ -145,6 +145,31 @@ describe('突發事件', () => {
   });
 });
 
+describe('聽證會', () => {
+  it('2026-12 黃仁勳參院公開場、眾院情報委員會閉門場、盧特尼克參院公開場；併入一般上限', () => {
+    expect(GEO_EVENTS.filter((e) => e.type === 'hearing').map((e) => `${e.start} ${e.short} ${e.react}`)).toEqual([
+      '2026-12-03 黃仁勳聽證 2026-12-04',
+      '2026-12-10 黃仁勳閉門 2026-12-11',
+      '2026-12-17 盧特尼克 2026-12-18',
+    ]);
+    // 公開場有開始時刻（美東 10:00＝台北 23:00）；閉門場與時間未公布的列全天
+    expect(geoAtText(GEO_EVENTS.find((e) => e.id === 'nvda-huang-senate-2026')!)).toBe('台北 12/03（四）23:00');
+    expect(GEO_EVENTS.find((e) => e.id === 'nvda-huang-hpsci-2026')!.at).toBeUndefined();
+    expect(geoProblems()).toEqual([]);
+  });
+
+  it('事件列與行事曆：🏛️、標「聽證會」；閉門場是全天事件、不設提醒', () => {
+    const now = at('2026-12-05T09:00:00');
+    expect(upcomingGeo(now, 14).map((e) => e.id)).toEqual(['nvda-huang-hpsci-2026', 'g20-2026', 'lutnick-senate-2026']);
+    const ics = buildIcs({ summary: null, calendar: null, now });
+    const vevent = ics.split('BEGIN:VEVENT').find((b) => b.includes('UID:geo-nvda-huang-hpsci-2026@'))!;
+    expect(vevent).toContain('SUMMARY:🏛️ 黃仁勳眾院機密聽證（情報委員會）');
+    expect(vevent).toContain('DTSTART;VALUE=DATE:20261210');
+    expect(vevent).not.toContain('VALARM');
+    expect(vevent).toContain('重大事件（聽證會）');
+  });
+});
+
 describe('關稅轉折日', () => {
   it('2018–2019 第一次貿易戰＋2025：利空利多都放', () => {
     expect(GEO_EVENTS.filter((e) => e.type === 'tariff').map((e) => `${e.start} ${e.short} ${e.react}`)).toEqual([
