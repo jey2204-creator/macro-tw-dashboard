@@ -2,7 +2,7 @@ import geoFile from '../../config/geo-events.json';
 import { addDays, daysBetween, todayInTaipei } from './dates';
 
 /**
- * 重大事件（config/geo-events.json，人工維護）：APEC、G20、川習會、關稅期限、美國選舉、戰爭轉折日（俄烏開戰、停火、和談；美軍直接出兵：2001 阿富汗、2003 伊拉克、2025 空襲伊朗核設施、2026 委內瑞拉、2026 美伊戰爭）、關稅轉折日（2018–2019 第一次貿易戰、2025 對等關稅）、科技大會（黃仁勳在 GTC、CES、COMPUTEX 的主題演講、TPCA 台灣電路板展、SEMICON Taiwan、OCP 全球高峰會，2023 年起）、NVIDIA 財報（2023 年起每季）、美國國會聽證會（2026-12 黃仁勳、盧特尼克；NVIDIA 晶片流入中國的調查）。
+ * 重大事件（config/geo-events.json，人工維護）：APEC、G20、川習會、關稅期限、美國選舉、戰爭轉折日（俄烏開戰、停火、和談；美軍直接出兵：2001 阿富汗、2003 伊拉克、2025 空襲伊朗核設施、2026 委內瑞拉、2026 美伊戰爭）、關稅轉折日（2018–2019 第一次貿易戰、2025 對等關稅）、科技大會（黃仁勳在 GTC、CES、COMPUTEX 的主題演講、TPCA 台灣電路板展、SEMICON Taiwan、OCP 全球高峰會，2023 年起）、NVIDIA 財報（2023 年起每季）、美國國會聽證會（Fed 主席提名與半年度貨幣政策報告，2026 年起；2026-12 黃仁勳、盧特尼克：NVIDIA 晶片流入中國的調查）。
  * 沒有公布數字 → 算不出門檻，一律不計分；一年不到 10 筆 → 不做回測、不列反應日統計。
  * 用途：①頁首事件列與行事曆訂閱（事前提醒）②跨市場對照加權 K 棒上方的 ■ 標記（事後看台股怎麼反應）。
  */
@@ -34,7 +34,7 @@ export interface GeoEvent {
   tentative?: boolean;
 }
 
-/** 每個日曆年最多幾筆（不含科技大會、財報、戰爭、突發）：超過代表清單開始洗版，要先刪再加 */
+/** 每個日曆年最多幾筆（不含科技大會、財報、戰爭、突發、聽證會）：超過代表清單開始洗版，要先刪再加 */
 export const GEO_MAX_PER_YEAR = 10;
 /** 科技大會每年最多幾筆（GTC、CES、COMPUTEX、TPCA、SEMICON、OCP 各一，加 GTC 區域場一場，例：2026 GTC DC）：另計，不擠掉政經事件 */
 export const GEO_MAX_TECH_PER_YEAR = 7;
@@ -44,6 +44,8 @@ export const GEO_MAX_WAR_PER_YEAR = 8;
 export const GEO_MAX_SHOCK_PER_YEAR = 3;
 /** 財報每年最多幾筆（NVIDIA 一季一次）：另計 */
 export const GEO_MAX_EARNINGS_PER_YEAR = 4;
+/** 聽證會每年最多幾筆（Fed 主席每年 2 輪＋提名，加 NVIDIA／出口管制等臨時場次）：另計，2026 年 5 筆 */
+export const GEO_MAX_HEARING_PER_YEAR = 6;
 
 export const GEO_EVENTS: GeoEvent[] = [...(geoFile.events as GeoEvent[])].sort((a, b) => a.start.localeCompare(b.start));
 
@@ -59,6 +61,7 @@ export function geoProblems(events: readonly GeoEvent[] = GEO_EVENTS): string[] 
   const earnPerYear = new Map<string, number>();
   const warPerYear = new Map<string, number>();
   const shockPerYear = new Map<string, number>();
+  const hearingPerYear = new Map<string, number>();
   for (const e of events) {
     if (ids.has(e.id)) out.push(`${e.id}：id 重複`);
     ids.add(e.id);
@@ -73,13 +76,14 @@ export function geoProblems(events: readonly GeoEvent[] = GEO_EVENTS): string[] 
     }
     if ([...e.short].length > 8) out.push(`${e.id}：short 超過 8 個字`);
     const y = e.start.slice(0, 4);
-    const bucket = e.type === 'tech' ? techPerYear : e.type === 'earnings' ? earnPerYear : e.type === 'war' ? warPerYear : e.type === 'shock' ? shockPerYear : perYear;
+    const bucket = e.type === 'tech' ? techPerYear : e.type === 'earnings' ? earnPerYear : e.type === 'war' ? warPerYear : e.type === 'shock' ? shockPerYear : e.type === 'hearing' ? hearingPerYear : perYear;
     bucket.set(y, (bucket.get(y) ?? 0) + 1);
   }
   for (const [y, n] of perYear) if (n > GEO_MAX_PER_YEAR) out.push(`${y} 年 ${n} 筆，超過上限 ${GEO_MAX_PER_YEAR}`);
   for (const [y, n] of warPerYear) if (n > GEO_MAX_WAR_PER_YEAR) out.push(`${y} 年戰爭 ${n} 筆，超過上限 ${GEO_MAX_WAR_PER_YEAR}`);
   for (const [y, n] of shockPerYear) if (n > GEO_MAX_SHOCK_PER_YEAR) out.push(`${y} 年突發 ${n} 筆，超過上限 ${GEO_MAX_SHOCK_PER_YEAR}`);
   for (const [y, n] of earnPerYear) if (n > GEO_MAX_EARNINGS_PER_YEAR) out.push(`${y} 年財報 ${n} 筆，超過上限 ${GEO_MAX_EARNINGS_PER_YEAR}`);
+  for (const [y, n] of hearingPerYear) if (n > GEO_MAX_HEARING_PER_YEAR) out.push(`${y} 年聽證會 ${n} 筆，超過上限 ${GEO_MAX_HEARING_PER_YEAR}`);
   for (const [y, n] of techPerYear) if (n > GEO_MAX_TECH_PER_YEAR) out.push(`${y} 年科技大會 ${n} 筆，超過上限 ${GEO_MAX_TECH_PER_YEAR}`);
   return out;
 }

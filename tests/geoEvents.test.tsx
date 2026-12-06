@@ -146,8 +146,10 @@ describe('突發事件', () => {
 });
 
 describe('聽證會', () => {
-  it('2026-12 黃仁勳參院公開場、眾院情報委員會閉門場、盧特尼克參院公開場；併入一般上限', () => {
+  it('Fed 主席（2026-04 華許提名、2026-07 首次作證）＋2026-12 黃仁勳、盧特尼克；另計上限 6', () => {
     expect(GEO_EVENTS.filter((e) => e.type === 'hearing').map((e) => `${e.start} ${e.short} ${e.react}`)).toEqual([
+      '2026-04-21 華許提名 2026-04-22',
+      '2026-07-14 華許作證 2026-07-15',
       '2026-12-03 黃仁勳聽證 2026-12-04',
       '2026-12-10 黃仁勳閉門 2026-12-11',
       '2026-12-17 盧特尼克 2026-12-18',
@@ -156,6 +158,20 @@ describe('聽證會', () => {
     expect(geoAtText(GEO_EVENTS.find((e) => e.id === 'nvda-huang-senate-2026')!)).toBe('台北 12/03（四）23:00');
     expect(GEO_EVENTS.find((e) => e.id === 'nvda-huang-hpsci-2026')!.at).toBeUndefined();
     expect(geoProblems()).toEqual([]);
+  });
+
+  it('Fed 主席半年度作證：眾院、參院連兩天併一筆；美東 10:00（夏令）＝台北 22:00，台股隔天反應', () => {
+    const mpr = GEO_EVENTS.find((e) => e.id === 'fed-warsh-mpr-2026-07')!;
+    expect([mpr.start, mpr.end, mpr.react]).toEqual(['2026-07-14', '2026-07-15', '2026-07-15']);
+    expect(geoAtText(mpr)).toBe('台北 07/14（二）22:00');
+    expect(geoAtText(GEO_EVENTS.find((e) => e.id === 'fed-warsh-confirm-2026')!)).toBe('台北 04/21（二）22:00');
+  });
+
+  it('聽證會另計：不擠掉峰會、選舉；第 7 筆才報錯', () => {
+    const hr = (id: string, d: string) => ev({ id, type: 'hearing', start: d, react: d });
+    const six = [1, 2, 3, 4, 5, 6].map((m) => hr(`h${m}`, `2026-0${m}-01`));
+    expect(geoProblems(six)).toEqual([]);
+    expect(geoProblems([...six, hr('h7', '2026-07-01')])).toEqual(['2026 年聽證會 7 筆，超過上限 6']);
   });
 
   it('事件列與行事曆：🏛️、標「聽證會」；閉門場是全天事件、不設提醒', () => {
