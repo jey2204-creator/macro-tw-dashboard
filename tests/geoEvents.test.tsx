@@ -189,8 +189,15 @@ describe('聽證會', () => {
 });
 
 describe('訴訟', () => {
-  it('2027-02 Meta 學區指標審判：⚖️、標「訴訟」；春節休市 → 台股 2/11 反應', () => {
-    expect(GEO_EVENTS.filter((e) => e.type === 'court').map((e) => `${e.start} ${e.short} ${e.react}`)).toEqual(['2027-02-08 Meta學區案 2027-02-11']);
+  it('Meta：2025 FTC 一審＋2026 四筆判決／和解＋2027-02 學區指標審判；⚖️、標「訴訟」；春節休市 → 台股 2/11 反應', () => {
+    expect(GEO_EVENTS.filter((e) => e.type === 'court').map((e) => `${e.start} ${e.short} ${e.react}`)).toEqual([
+      '2025-11-18 Meta反壟斷 2025-11-19',
+      '2026-03-24 Meta新州案 2026-03-25',
+      '2026-03-25 Meta成癮案 2026-03-26',
+      '2026-08-26 Meta和解 2026-08-27',
+      '2026-10-21 Meta罰款 2026-10-22',
+      '2027-02-08 Meta學區案 2027-02-11',
+    ]);
     const e = GEO_EVENTS.find((x) => x.id === 'meta-tucson-bellwether-2027')!;
     expect(geoIcon(e)).toBe('⚖️');
     expect(GEO_TYPE_TEXT[e.type]).toBe('訴訟');

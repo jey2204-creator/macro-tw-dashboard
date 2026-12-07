@@ -2,7 +2,7 @@ import geoFile from '../../config/geo-events.json';
 import { addDays, daysBetween, todayInTaipei } from './dates';
 
 /**
- * 重大事件（config/geo-events.json，人工維護）：APEC、G20、川習會、關稅期限、美國選舉、戰爭轉折日（俄烏開戰、停火、和談；美軍直接出兵：2001 阿富汗、2003 伊拉克、2025 空襲伊朗核設施、2026 委內瑞拉、2026 美伊戰爭）、關稅轉折日（2018–2019 第一次貿易戰、2025 對等關稅）、科技大會（黃仁勳在 GTC、CES、COMPUTEX 的主題演講、TPCA 台灣電路板展、SEMICON Taiwan、OCP 全球高峰會，2023 年起）、NVIDIA 財報（2023 年起每季）、美國國會聽證會（Fed 主席提名與半年度貨幣政策報告，2026 年起；2026-12 黃仁勳、盧特尼克：NVIDIA 晶片流入中國的調查）、訴訟（大型科技股重大案件的開庭、言詞辯論日，2027 年起：Meta 學區成癮案指標審判）。
+ * 重大事件（config/geo-events.json，人工維護）：APEC、G20、川習會、關稅期限、美國選舉、戰爭轉折日（俄烏開戰、停火、和談；美軍直接出兵：2001 阿富汗、2003 伊拉克、2025 空襲伊朗核設施、2026 委內瑞拉、2026 美伊戰爭）、關稅轉折日（2018–2019 第一次貿易戰、2025 對等關稅）、科技大會（黃仁勳在 GTC、CES、COMPUTEX 的主題演講、TPCA 台灣電路板展、SEMICON Taiwan、OCP 全球高峰會，2023 年起）、NVIDIA 財報（2023 年起每季）、美國國會聽證會（Fed 主席提名與半年度貨幣政策報告，2026 年起；2026-12 黃仁勳、盧特尼克：NVIDIA 晶片流入中國的調查）、訴訟（大型科技股重大案件的判決、和解、罰款宣判與開庭日，Meta 2025 年起：FTC 反壟斷一審、青少年／成癮案判決、多州和解、劍橋分析案罰款、2027 學區指標審判）。
  * 沒有公布數字 → 算不出門檻，一律不計分；一年不到 10 筆 → 不做回測、不列反應日統計。
  * 用途：①頁首事件列與行事曆訂閱（事前提醒）②跨市場對照加權 K 棒上方的 ■ 標記（事後看台股怎麼反應）。
  */
@@ -46,7 +46,7 @@ export const GEO_MAX_SHOCK_PER_YEAR = 3;
 export const GEO_MAX_EARNINGS_PER_YEAR = 4;
 /** 聽證會每年最多幾筆（Fed 主席每年 2 輪＋提名，加 NVIDIA／出口管制等臨時場次）：另計，2026 年 5 筆 */
 export const GEO_MAX_HEARING_PER_YEAR = 6;
-/** 訴訟每年最多幾筆（大型科技股的指標審判開庭、上訴言詞辯論；只放日期確定的）：另計 */
+/** 訴訟每年最多幾筆（大型科技股的判決、和解、罰款宣判、指標審判開庭；只放日期確定的）：另計，2026 年 4 筆 */
 export const GEO_MAX_COURT_PER_YEAR = 4;
 
 export const GEO_EVENTS: GeoEvent[] = [...(geoFile.events as GeoEvent[])].sort((a, b) => a.start.localeCompare(b.start));
