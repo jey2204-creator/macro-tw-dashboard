@@ -66,6 +66,7 @@ import { MA_PERIODS, rangeStart, sma, type MaPeriod, type RangeKey } from '../sh
 import type { Bar, SummaryFile } from '../shared/types';
 
 const RANGES: { k: RangeKey; label: string }[] = [
+  { k: '1M', label: '1個月' },
   { k: '3M', label: '3個月' },
   { k: '6M', label: '半年' },
   { k: '1Y', label: '1年' },
@@ -84,9 +85,9 @@ type FibSideLabel = { key: string; text: string; x: number; y: number; side: 'le
 const FIB_EDGE_PX = 50;
 /** 公布日標記顏色（CSS 變數）；只在 1 年以內的區間顯示（5 年約 180 個點會蓋住 K 線、撐開 Y 軸） */
 const EVENT_COLOR_VAR: Record<EventKind, string> = { cpi: '--accent', jobs: '--warn', fomc: '--text-1' };
-const EVENT_RANGES: RangeKey[] = ['3M', '6M', '1Y'];
+const EVENT_RANGES: RangeKey[] = ['1M', '3M', '6M', '1Y'];
 /** 文字標籤只在半年以內顯示（1 年約 36 個標記，加文字會互相蓋住） */
-const EVENT_TEXT_RANGES: RangeKey[] = ['3M', '6M'];
+const EVENT_TEXT_RANGES: RangeKey[] = ['1M', '3M', '6M'];
 /** 重大事件標記（APEC、G20、川習會、關稅期限、選舉）：一年不到 10 筆，所有區間都畫 ■；1 年以內（或從一覽表點進某一筆時）附文字 */
 /** 從「重大事件一覽」點某一筆時，圖表顯示反應日前後各幾根 K 棒 */
 const GEO_FOCUS_BARS = 45;
@@ -246,7 +247,7 @@ export function CrossMarketPanel({ version, themeKey, mas, onMas, calendar = nul
   const near = useNearViewport(sectionRef);
   const [selected, setSelected] = useState<string[]>(() => loadIdList('cm-ids', COMPARE_IDS, DEFAULT_COMPARE));
   const [aligned, setAligned] = useState(() => loadPref('cm-align', ['1', '0'] as const, '1') === '1');
-  const [range, setRange] = useState<RangeKey>(() => loadPref<RangeKey>('cm-range', ['3M', '6M', '1Y', '5Y', '10Y', 'ALL'], '3M'));
+  const [range, setRange] = useState<RangeKey>(() => loadPref<RangeKey>('cm-range', ['1M', '3M', '6M', '1Y', '5Y', '10Y', 'ALL'], '3M'));
   const [resetKey, setResetKey] = useState(0);
   const [hoverTime, setHoverTime] = useState<string | null>(null);
   const [chartGen, setChartGen] = useState(0);
@@ -938,6 +939,9 @@ export function CrossMarketPanel({ version, themeKey, mas, onMas, calendar = nul
             ↺ 重設
           </button>
         </div>
+        {focusDay === null && range === '1M' && (
+          <p className="small muted cm-1m-note">1 個月只用來看事件當天怎麼反應；MA60、MA240 在這麼短的區間幾乎是直線，趨勢與多空請看 3 個月以上。</p>
+        )}
         {focusDay !== null && (
           <div className="cm-focus small">
             <span>

@@ -138,6 +138,17 @@ describe('跨市場對照面板', () => {
     expect(screen.getByText(/加權資料 2026-10-13/)).toBeTruthy();
   });
 
+  it('區間可選 1 個月：預設仍 3 個月；選 1 個月記住設定並顯示短區間提醒', async () => {
+    render(<CrossMarketPanel version="v1" themeKey="auto-false-tw" mas={[60, 240]} onMas={() => {}} />);
+    await waitFor(() => expect(chartLog.watermarks.length).toBe(4));
+    expect(screen.getByRole('button', { name: '3個月' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.queryByText(/1 個月只用來看事件當天怎麼反應/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '1個月' }));
+    expect(screen.getByRole('button', { name: '1個月' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByText(/1 個月只用來看事件當天怎麼反應/)).toBeTruthy();
+    expect(localStorage.getItem('cm-range')).toContain('1M');
+  });
+
   it('費波那契：預設開、波段預設 1 年且與圖表區間脫鉤；資料太短時圖例說明不畫；關閉後波段按鈕收起', async () => {
     render(<CrossMarketPanel version="v1" themeKey="auto-false-tw" mas={[60, 240]} onMas={() => {}} />);
     await waitFor(() => expect(chartLog.watermarks.length).toBe(4));
