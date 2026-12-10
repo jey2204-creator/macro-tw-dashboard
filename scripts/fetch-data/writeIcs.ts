@@ -3,7 +3,7 @@ import path from 'node:path';
 import { outlookPlain, rangeText } from '../../src/lib/outlookText';
 import type { CalendarFile } from '../../src/shared/calendar';
 import { addDays, todayInTaipei } from '../../src/shared/dates';
-import { GEO_EVENTS, GEO_TYPE_TEXT, geoAtText, geoEnd, geoIcon, type GeoEvent } from '../../src/shared/geoEvents';
+import { GEO_EVENTS, GEO_MARKER_ONLY, GEO_TYPE_TEXT, geoAtText, geoEnd, geoIcon, type GeoEvent } from '../../src/shared/geoEvents';
 import { HOLIDAYS, holidayHint, holidayId, holidaySpans, holidayTitle, type HolidaySpan } from '../../src/shared/marketHolidays';
 import { eventRange, outlooksFor } from '../../src/shared/outlook';
 import { computeRegime, SIGNAL_LABEL } from '../../src/shared/regime';
@@ -117,7 +117,7 @@ export function buildIcs(opts: {
 
   // 重大事件：全天事件（當地日期），不計分、不設提醒；已結束超過 14 天的不列
   for (const g of opts.geo ?? GEO_EVENTS) {
-    if (geoEnd(g) < from) continue;
+    if (geoEnd(g) < from || GEO_MARKER_ONLY.includes(g.type)) continue;
     const desc = [`重大事件（${GEO_TYPE_TEXT[g.type]}）：僅供參考，不計入網站總分。日期為當地日期。`];
     if (g.note) desc.push(g.note);
     const atText = geoAtText(g);
