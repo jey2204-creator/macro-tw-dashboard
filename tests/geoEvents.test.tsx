@@ -16,6 +16,7 @@ import {
   geoReactions,
   geoSpanText,
   geoWhenText,
+  recentGeo,
   upcomingGeo,
   type GeoEvent,
 } from '../src/shared/geoEvents';
@@ -210,6 +211,29 @@ describe('訴訟', () => {
     const four = [1, 2, 3, 4].map((m) => ct(`c${m}`, `2027-0${m}-01`));
     expect(geoProblems(four)).toEqual([]);
     expect(geoProblems([...four, ct('c5', '2027-05-01')])).toEqual(['2027 年訴訟 5 筆，超過上限 4']);
+  });
+});
+
+describe('升降息', () => {
+  it('2026-09 首度升息、2026-12 再升息：🏦、標「升降息」、台股隔天反應', () => {
+    expect(GEO_EVENTS.filter((e) => e.type === 'fed').map((e) => `${e.start} ${e.short} ${e.react}`)).toEqual([
+      '2026-09-16 首度升息 2026-09-17',
+      '2026-12-09 再升息 2026-12-10',
+    ]);
+    const e = GEO_EVENTS.find((x) => x.id === 'fomc-hike-2026-12')!;
+    expect(geoIcon(e)).toBe('🏦');
+    expect(GEO_TYPE_TEXT[e.type]).toBe('升降息');
+    expect(geoAtText(e)).toBe('台北 12/10（四）03:00');
+    expect(geoProblems()).toEqual([]);
+  });
+
+  it('只標在 K 棒上：事件列（接下來／過去 5 天）與行事曆都不列，避免和 FOMC 利率決議重複', () => {
+    const now = at('2026-12-11T09:00:00');
+    expect(recentGeo(now, 5).some((g) => g.type === 'fed')).toBe(false);
+    expect(upcomingGeo(at('2026-12-08T09:00:00'), 14).some((g) => g.type === 'fed')).toBe(false);
+    expect(geoByReactionDay(['2026-09-17', '2026-12-09', '2026-12-10']).get('2026-12-10')?.some((g) => g.type === 'fed')).toBe(true);
+    const ics = buildIcs({ summary: null, calendar: null, now, schedule: [] }).replace(/\r\n /g, '');
+    expect(ics).not.toContain('fomc-hike-2026-12');
   });
 });
 
