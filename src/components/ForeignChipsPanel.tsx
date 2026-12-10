@@ -82,7 +82,7 @@ const FC_PANE_STRETCH = [0.34, 0.22, 0.22, 0.22] as const;
 const FC_PANE_STRETCH_MARGIN = [0.32, 0.2, 0.2, 0.28] as const;
 
 /** 事件文字最少相隔幾根 K 棒（依視圖長度）：長視圖事件太密（衰竭幾乎每月都有），先稀疏再交給 MarkerLabels 防撞 */
-const MARKER_GAP: Record<RangeKey, number> = { '3M': 3, '6M': 5, '1Y': 8, '5Y': 40, '10Y': 60, 'ALL': 60 };
+const MARKER_GAP: Record<RangeKey, number> = { '1M': 2, '3M': 3, '6M': 5, '1Y': 8, '5Y': 40, '10Y': 60, 'ALL': 60 };
 
 const lots = (v: number | null | undefined) =>
   v === null || v === undefined || !Number.isFinite(v) ? '—' : `${v > 0 ? '+' : ''}${v.toLocaleString('en-US', { maximumFractionDigits: 0 })}`;

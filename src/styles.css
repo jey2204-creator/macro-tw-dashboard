@@ -982,6 +982,10 @@ th {
 .cm-ranges .seg {
   align-items: center;
 }
+.cm-1m-note {
+  flex-basis: 100%;
+  margin: 2px 0 0;
+}
 .cm-ranges .seg > span {
   padding: 0 6px;
   white-space: nowrap;
