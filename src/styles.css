@@ -990,6 +990,11 @@ th {
   padding: 0 6px;
   white-space: nowrap;
 }
+/* 區間多了「1個月」：按鈕收窄、文字不換行，手機 390px 仍排成一列 */
+.cm-ranges .seg button {
+  padding: 4px 7px;
+  white-space: nowrap;
+}
 .cm-fib-levels {
   display: flex;
   flex-wrap: wrap;
