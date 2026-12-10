@@ -8,7 +8,9 @@ import { daysBetween, todayInTaipei } from './dates';
  *  - GDP、PCE（Personal Income and Outlays，與 GDP 同日）：BEA https://www.bea.gov/news/schedule/full（2027 年見 next-year）
  *  - FOMC：Fed https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm（會議日為暫定，前一次會議確認）
  *    2026-12-04 查證：Fed 2026-11-12 公布 2027 年修訂版（monetary20261112a）——10/26–27 改為策略會議、不公布決議；
- *    原訂 12/7–8 提前到 11/16–17；下一場 2028-01-25～26。2027 年哪幾場附經濟預測（SEP）尚未標示
+ *    原訂 12/7–8 提前到 11/16–17；下一場 2028-01-25～26。
+ *    2026-12-10 查證（行事曆頁 Last Update 2026-12-09）：2027 年註腳標示 3、6、9、11 月場附經濟預測（SEP），
+ *    「unless otherwise decided by the Committee」；2028-01 那場尚未標示
  *  - GDPNow：Atlanta Fed https://www.atlantafed.org/cqer/research/gdpnow（只公布到年底，約每月更新一次清單）
  *
  * 時間一律為**美東當地時間**，換算台北時間時自動處理夏令時間
@@ -244,13 +246,13 @@ const PCE: [string, string][] = [
 const FOMC: [string, boolean | null][] = [
   ['2026-10-28', false],
   ['2026-12-09', true],
-  ['2027-01-27', null],
-  ['2027-03-17', null],
-  ['2027-04-28', null],
-  ['2027-06-09', null],
-  ['2027-07-28', null],
-  ['2027-09-15', null],
-  ['2027-11-17', null],
+  ['2027-01-27', false],
+  ['2027-03-17', true],
+  ['2027-04-28', false],
+  ['2027-06-09', true],
+  ['2027-07-28', false],
+  ['2027-09-15', true],
+  ['2027-11-17', true],
   ['2028-01-26', null],
 ];
 

@@ -28,8 +28,12 @@ describe('FOMC 2027 修訂日程（Fed 2026-11-12 公布）', () => {
     expect(fomc).not.toContain('2027-10-27');
     expect(fomc).not.toContain('2027-12-08');
     expect(fomc.at(-1)).toBe('2028-01-26');
-    // 2027 年哪幾場附 SEP，Fed 還沒標示 → 不寫
-    for (const r of SCHEDULE.filter((x) => x.kind === 'fomc' && x.date >= '2027')) expect(r.note).toBeUndefined();
+    // Fed 行事曆 2027 年註腳（2026-12-10 查證）：3、6、9、11 月場附 SEP；2028-01 尚未標示 → 不寫
+    const sep2027 = ['2027-03-17', '2027-06-09', '2027-09-15', '2027-11-17'];
+    for (const r of SCHEDULE.filter((x) => x.kind === 'fomc' && x.date >= '2027')) {
+      if (sep2027.includes(r.date)) expect(r.note).toBe('含經濟預測（SEP）');
+      else expect(r.note).toBeUndefined();
+    }
     expect(SCHEDULE.find((r) => r.kind === 'fomc' && r.date === '2026-12-09')!.note).toBe('含經濟預測（SEP）');
   });
 
