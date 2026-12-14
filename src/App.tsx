@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 import { ChartPanel, type ChartPrefs } from './components/ChartPanel';
 import { IndicatorTable } from './components/IndicatorTable';
 import { BackToTop, JumpNav } from './components/JumpNav';
+import { AiBubblePanel } from './components/AiBubblePanel';
 import { BreadthPanel } from './components/BreadthPanel';
 import { CrossMarketPanel } from './components/CrossMarketPanel';
 import { EventsBar } from './components/EventsBar';
@@ -223,6 +224,7 @@ export default function App() {
             <TwValuationPanel version={summary.generatedAt} themeKey={themeKey} />
             <UsValuationPanel version={summary.generatedAt} themeKey={themeKey} />
             <UsRiskPanel version={summary.generatedAt} themeKey={themeKey} />
+            <AiBubblePanel version={summary.generatedAt} />
             <JpValuationPanel version={summary.generatedAt} themeKey={themeKey} />
             <KrValuationPanel version={summary.generatedAt} themeKey={themeKey} />
             <ForeignChipsPanel data={foreignChips} themeKey={themeKey} margin={marginStress} breadth={breadthStress} />

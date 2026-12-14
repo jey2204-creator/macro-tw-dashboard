@@ -1,0 +1,37 @@
+{
+  "_note": "AI 泡沫觸發檢查表的「雲端資本支出指引」（人工維護）：每季四大雲端業者財報後更新一次（約 1 月底～2 月初、4 月底、7 月底、10 月底）。change：up＝上修、hold＝維持、down＝下修；reason（只有 down 要填）：supply＝供給延遲（廠房、電力、第三方產能晚到，需求仍大於供給）、demand＝需求或報酬不如預期而主動縮減。燈號：沒有下修＝綠；有下修但都是供給延遲＝橘；2 家以上因需求下修＝紅（2000 年電信業砍資本支出就是這種）。各家資本支出口徑不同（含不含融資租賃），合計不能直接比。",
+  "season": "2026 Q3 財報（2026-10 下旬）",
+  "asOf": "2026-10-29",
+  "nextUpdate": "2027-01 下旬～02 初（Q4 財報）",
+  "companies": [
+    {
+      "name": "Amazon",
+      "guide": "約 2,200 億美元",
+      "change": "up",
+      "detail": "7 月約 2,000 億 → 上修，理由是記憶體漲價；2027 年「明顯更多」",
+      "source": "https://www.cloudzero.com/blog/ai-capex/"
+    },
+    {
+      "name": "Alphabet",
+      "guide": "1,950～2,050 億美元",
+      "change": "hold",
+      "detail": "7 月已上修、10 月維持；2027 年「大幅增加」",
+      "source": "https://www.cloudzero.com/blog/ai-capex/"
+    },
+    {
+      "name": "Microsoft",
+      "guide": "約 1,700 億美元（日曆年）",
+      "change": "down",
+      "reason": "supply",
+      "detail": "1,750 億 → 1,700 億：第三方 GPU 產能延到下半財年交貨；Azure 年增 48%，需求仍大於供給",
+      "source": "https://letsdatascience.com/news/microsoft-cuts-2026-capex-forecast-to-170-billion-on-delayed-741510fe"
+    },
+    {
+      "name": "Meta",
+      "guide": "1,350～1,450 億美元",
+      "change": "up",
+      "detail": "區間下緣從 1,300 億調高；2027 年持續積極投資",
+      "source": "https://www.cloudzero.com/blog/ai-capex/"
+    }
+  ]
+}
