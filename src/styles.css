@@ -1668,3 +1668,44 @@ th {
   color: var(--warn);
   font-weight: 600;
 }
+
+/* AI 泡沫觸發檢查表 */
+.ab-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.ab-row {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.ab-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.ab-head .small {
+  margin-left: auto;
+}
+.ab-line,
+.ab-why {
+  margin-top: 3px;
+  line-height: 1.45;
+}
+.ab-why {
+  color: var(--text-1);
+}
+.ab-capex {
+  margin-top: 4px;
+}
+.ab-capex ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+.ab-capex li + li {
+  margin-top: 4px;
+}
