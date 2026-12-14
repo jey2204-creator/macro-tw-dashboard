@@ -56,9 +56,11 @@ describe('aiBubble', () => {
     expect(capexRow(AI_CAPEX).lamp).toBe('yellowred');
   });
 
-  it('信用：3 個月擴大 0.5pp＝橘、1pp 或 ≥5%＝紅', () => {
+  it('信用：3 個月擴大 0.5pp＝橘；≥5% 或 20 日擴大 1pp＝紅（同美股風險溫度）', () => {
     expect(creditRow([...flat('2026-01-01', 61, 3), ['2026-12-01', 3.2]]).lamp).toBe('green');
-    expect(creditRow([...flat('2026-01-01', 61, 2.76), ['2026-12-01', 3.6]]).lamp).toBe('yellowred');
+    // 3 個月 +1.06pp 但 1 個月只 +0.56pp：橘，不是紅
+    const slow = [...flat('2026-01-01', 40, 2.7), ...flat('2026-02-10', 21, 3.2), ['2026-12-01', 3.76]] as Point[];
+    expect(creditRow(slow).lamp).toBe('yellowred');
     expect(creditRow([...flat('2026-01-01', 61, 3), ['2026-12-01', 4.1]]).lamp).toBe('red');
     expect(creditRow([...flat('2026-01-01', 61, 5.2), ['2026-12-01', 5.2]]).lamp).toBe('red');
   });

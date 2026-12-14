@@ -1,5 +1,6 @@
 import capexFile from '../../config/ai-capex.json';
 import { addDays } from './dates';
+import { HY_WARN, HY_WIDEN_20D } from './usRisk';
 import { valueAtOrBefore, type Point } from './timeseries';
 
 /**
@@ -41,8 +42,10 @@ export const TEN_RED = 5;
 export const TEN_WARN = 4.5;
 export const TEN_JUMP_RED = 0.3;
 export const TEN_JUMP_WARN = 0.5;
-export const HY_RED = 5;
-export const HY_WIDEN_RED = 1;
+/** 紅燈沿用「美股風險溫度」信用燈的警戒門檻（≥ 5% 或 20 日擴大 ≥ 1pp），兩個面板說法一致 */
+export const HY_RED = HY_WARN;
+export const HY_WIDEN_RED = HY_WIDEN_20D;
+export const HY_WIN_RED = 20;
 export const HY_WIDEN_WARN = 0.5;
 export const CAPE_RED = 40;
 export const CAPE_WARN = 35;
@@ -167,16 +170,20 @@ export function creditRow(hy: readonly Point[]): CheckRow {
   const last = hy.at(-1) ?? null;
   const base = { key: 'credit' as const, icon: '💳', label: '信用市場（高收益債利差）', then: '—（序列 2023 年起）' };
   if (!last) return { ...base, lamp: null, now: '—', why: '資料載入中或缺資料', asOf: null };
-  const ago = back(hy, WIN);
-  const chg = ago ? last[1] - ago[1] : 0;
-  const lamp: Lamp = last[1] >= HY_RED || chg >= HY_WIDEN_RED ? 'red' : chg >= HY_WIDEN_WARN ? 'yellowred' : 'green';
+  const a60 = back(hy, WIN);
+  const a20 = back(hy, HY_WIN_RED);
+  const chg = a60 ? last[1] - a60[1] : 0;
+  const chg20 = a20 ? last[1] - a20[1] : 0;
+  const lamp: Lamp = last[1] >= HY_RED || chg20 >= HY_WIDEN_RED ? 'red' : chg >= HY_WIDEN_WARN ? 'yellowred' : 'green';
   const why =
     lamp === 'red'
-      ? '利差大幅擴大：靠發債蓋機房的資金開始變貴、變難借'
+      ? last[1] >= HY_RED
+        ? `利差到 ${HY_RED}% 以上：靠發債蓋機房的資金明顯變貴、變難借`
+        : `1 個月急擴 ${sg(chg20, 2)}pp：市場在快速去槓桿`
       : lamp === 'yellowred'
-        ? `水位不高，但 3 個月擴大 ${sg(chg, 2)}pp：市場開始對借錢的公司要求更多補償`
+        ? `水位還低（< ${HY_RED}%），但 3 個月擴大 ${sg(chg, 2)}pp：市場開始對借錢的公司要求更多補償`
         : '利差低、沒有擴大：發債還借得到錢';
-  return { ...base, lamp, now: `${f2(last[1])}%（3 個月 ${sg(chg, 2)}pp）`, why, asOf: last[0] };
+  return { ...base, lamp, now: `${f2(last[1])}%（1 個月 ${sg(chg20, 2)}pp、3 個月 ${sg(chg, 2)}pp）`, why, asOf: last[0] };
 }
 
 export function valuationRow(cape: readonly Point[], rsp: readonly Point[], spy: readonly Point[]): CheckRow {

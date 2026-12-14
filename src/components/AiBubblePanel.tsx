@@ -9,6 +9,7 @@ import {
   FED_RED,
   HY_RED,
   HY_WIDEN_RED,
+  HY_WIN_RED,
   HY_WIDEN_WARN,
   LAMP_COLOR,
   LAMP_TEXT,
@@ -160,7 +161,7 @@ export function AiBubblePanel({ version, capex = AI_CAPEX }: Props) {
           門檻：①Fed 半年內升息＝橘，升息中又到 {FED_RED}% 以上＝紅；降息不算安全（2001 年降 11 次股市照跌），要配合政策利率面板的「降息性質判定」。
           ②美債 10Y ≥ {TEN_WARN}% 或 3 個月（60 個交易日）升 ≥ {TEN_JUMP_WARN}pp＝橘；≥ {TEN_RED}% 而且 3 個月還升 ≥ {TEN_JUMP_RED}pp＝紅。
           ③四大雲端業者（Amazon、Alphabet、Microsoft、Meta）最近一季的資本支出指引：沒有下修＝綠；有下修但都是供給延遲＝橘；2 家以上因需求下修＝紅（人工每季財報後更新）。
-          ④高收益債利差 3 個月擴大 ≥ {HY_WIDEN_WARN}pp＝橘；≥ {HY_RED}% 或 3 個月擴大 ≥ {HY_WIDEN_RED}pp＝紅（資本支出越來越靠發債，利差擴大＝錢變貴、變難借）。
+          ④高收益債利差 3 個月擴大 ≥ {HY_WIDEN_WARN}pp＝橘；≥ {HY_RED}% 或 {HY_WIN_RED} 個交易日擴大 ≥ {HY_WIDEN_RED}pp＝紅，紅燈門檻和「美股風險溫度」的信用燈相同（資本支出越來越靠發債，利差擴大＝錢變貴、變難借）。
           ⑤CAPE ≥ {CAPE_WARN}，或等權重 RSP ÷ 市值權重 SPY 半年跌 {Math.abs(BREADTH_DROP)}% 以上（漲勢集中在少數大型股）＝橘；CAPE ≥ {CAPE_RED} 而且漲勢集中＝紅。
         </p>
         <p className="small muted ms-rule">
