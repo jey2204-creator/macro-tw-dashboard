@@ -42,6 +42,8 @@ export type RsWindowKey = (typeof RS_WINDOWS)[number]['key'];
 
 /** 起算日前後各看幾個交易日，判斷是不是主角的區間低點 */
 export const LOW_NEIGHBOR_DAYS = 10;
+/** 低點要比前後區間的最高收盤低至少這麼多（%）才算；橫盤時每一天都是「最低」，不該提醒 */
+export const LOW_MIN_DEPTH_PCT = 5;
 /** 「主角近期低點」按鈕回看幾個月 */
 export const LOW_LOOKBACK_MONTHS = 3;
 
@@ -137,7 +139,7 @@ export function windowReturn(bars: readonly Bar[], months: number): number | nul
   return (last[4] / bars[i]![4] - 1) * 100;
 }
 
-/** 起算日是不是主角的區間低點（前後各 LOW_NEIGHBOR_DAYS 個交易日內的最低收盤） */
+/** 起算日是不是主角的區間低點（前後各 LOW_NEIGHBOR_DAYS 個交易日內的最低收盤，且比區間最高收盤低 ≥ LOW_MIN_DEPTH_PCT） */
 export function isLocalLow(bars: readonly Bar[], date: string, neighbor = LOW_NEIGHBOR_DAYS): boolean {
   const i = idxAtOrBefore(bars, date);
   if (i < 0 || bars[i]![0] !== date) return false;
@@ -145,8 +147,12 @@ export function isLocalLow(bars: readonly Bar[], date: string, neighbor = LOW_NE
   const hi = Math.min(bars.length - 1, i + neighbor);
   // 右邊還沒有足夠的交易日時（起算日太靠近最新一根）不判定：還不知道是不是低點
   if (hi - i < Math.min(neighbor, 3)) return false;
-  for (let k = lo; k <= hi; k++) if (bars[k]![4] < bars[i]![4]) return false;
-  return true;
+  let top = bars[i]![4];
+  for (let k = lo; k <= hi; k++) {
+    if (bars[k]![4] < bars[i]![4]) return false;
+    top = Math.max(top, bars[k]![4]);
+  }
+  return bars[i]![4] <= top * (1 - LOW_MIN_DEPTH_PCT / 100);
 }
 
 /** 主角近 months 個月的最低收盤日 */

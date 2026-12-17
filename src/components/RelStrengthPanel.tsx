@@ -245,7 +245,7 @@ export function RelStrengthPanel({ version, themeKey }: Props) {
           </p>
           {a.baseIsHeroLow && (
             <p className="small warn rs-line" role="note">
-              ⚠️ 起算日 {md(a.base)} 是{RS_HERO.name}前後 {LOW_NEIGHBOR_DAYS} 個交易日的最低收盤：從低點起算，{RS_HERO.name}一定顯得最強。判斷強弱請看上一行固定起算日的名次。
+              ⚠️ 起算日 {md(a.base)} 是{RS_HERO.name}前後 {LOW_NEIGHBOR_DAYS} 個交易日的最低收盤（波段低點）：從低點起算，{RS_HERO.name}一定顯得最強。判斷強弱請看上一行固定起算日的名次。
             </p>
           )}
         </>
