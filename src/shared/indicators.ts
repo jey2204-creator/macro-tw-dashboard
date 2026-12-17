@@ -389,6 +389,24 @@ export const INDICATORS: IndicatorDef[] = [
     market: true, rule: { kind: 'info' }, weight: 0, maxAgeDays: 5, hidden: true,
     note: 'S&P 500 市值加權 ETF；RSP ÷ SPY 的分母。美股風險溫度面板用，不計分',
   },
+  // ── 科技股相對強弱面板用（只抓取、不列入指標表與計分；src/shared/relStrength.ts）──
+  // 個股用還原股價（yahoo_adj 每次整批重抓）：分割與配息都會改寫歷史，與快取合併會在分割日出現假暴跌
+  ...(
+    [
+      ['mu', 'MU', '美光', '美光｜記憶體龍頭'],
+      ['nvda', 'NVDA', '輝達', '輝達｜AI 運算'],
+      ['tsm', 'TSM', '台積電ADR', '台積電 ADR｜美股掛牌'],
+      ['mags', 'MAGS', '大七', 'Roundhill 七巨頭 ETF｜等權重'],
+    ] as const
+  ).map(
+    ([id, symbol, short, subtitle]): IndicatorDef => ({
+      id: `${id}_adj`, name: `${short}（${symbol}）還原股價`, short, category: 'us_equity', frequency: 'daily',
+      subtitle,
+      unit: 'USD', decimals: 2, sources: [{ provider: 'yahoo_adj', symbol }], transform: 'none',
+      market: true, rule: { kind: 'info' }, weight: 0, maxAgeDays: 5, hidden: true,
+      note: `${symbol} 除權息還原收盤（Yahoo adjclose）；科技股相對強弱面板用，不計分`,
+    }),
+  ),
   // 淨流動性＝Fed 總資產 − 財政部帳戶（TGA）− 隔夜逆回購（RRP）。WALCL、WDTGAL 為週三值（百萬美元，週四公布），RRPONTSYD 為日資料（十億美元）
   {
     id: 'fed_assets', name: 'Fed 總資產（週三值，百萬美元）', short: 'Fed總資產', category: 'macro', frequency: 'weekly',

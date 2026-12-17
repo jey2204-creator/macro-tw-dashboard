@@ -12,6 +12,7 @@ import { KrValuationPanel } from './components/KrValuationPanel';
 import { MarginStressPanel } from './components/MarginStressPanel';
 import { PolicyInflationPanel } from './components/PolicyInflationPanel';
 import { RegimePanel } from './components/RegimePanel';
+import { RelStrengthPanel } from './components/RelStrengthPanel';
 import { SourceStatus } from './components/SourceStatus';
 import { TwValuationPanel } from './components/TwValuationPanel';
 import { UsRiskPanel } from './components/UsRiskPanel';
@@ -220,6 +221,7 @@ export default function App() {
               summary={summary}
               now={new Date(nowMs)}
             />
+            <RelStrengthPanel version={summary.generatedAt} themeKey={themeKey} />
             <PolicyInflationPanel version={summary.generatedAt} themeKey={themeKey} foreign={foreignChips} now={new Date(nowMs)} />
             <TwValuationPanel version={summary.generatedAt} themeKey={themeKey} />
             <UsValuationPanel version={summary.generatedAt} themeKey={themeKey} />
