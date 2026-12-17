@@ -1768,3 +1768,12 @@ th {
   margin-right: 6px;
   vertical-align: middle;
 }
+/* 手機 7 欄：標的名稱不折行、欄距收窄，放不下時表格可左右滑 */
+.rs-table td,
+.rs-table th {
+  padding: 3px;
+  white-space: nowrap;
+}
+.rs-table {
+  font-size: 11px;
+}

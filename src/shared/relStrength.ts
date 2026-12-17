@@ -23,7 +23,7 @@ export const RS_SERIES: readonly RsSeriesDef[] = [
   { id: 'nasdaq', name: '那斯達克', ticker: '^IXIC', colorVar: '--ma60' },
   { id: 'mags_adj', name: '大七', ticker: 'MAGS', colorVar: '--ma10' },
   { id: 'sox', name: '費半', ticker: '^SOX', colorVar: '--lamp-yellowblue' },
-  { id: 'tsm_adj', name: '台積電ADR', ticker: 'TSM', colorVar: '--ma120' },
+  { id: 'tsm_adj', name: '台積ADR', ticker: 'TSM', colorVar: '--ma120' },
   { id: 'nvda_adj', name: '輝達', ticker: 'NVDA', colorVar: '--ma240' },
 ];
 export const RS_IDS = RS_SERIES.map((s) => s.id);
