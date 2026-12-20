@@ -82,6 +82,28 @@ export function realRateSeries(fed: readonly Point[], inflation: readonly Point[
   return out;
 }
 
+/**
+ * 實質利率線的尾段：最後一個通膨月份之後 Fed 又動過（升降息）時，月資料的線要等下一次通膨公布才會跟上，
+ * 線尾會和「最新 Fed − 最新通膨」的讀數差一碼。這裡在每個之後的 Fed 變動日補一點（新 Fed − 最後一筆通膨年增），
+ * 讓線尾＝目前讀數。沒有變動就回傳空陣列。
+ */
+export function realRateTail(fed: readonly Point[], inflation: readonly Point[]): RealRateRow[] {
+  const last = inflation.at(-1);
+  if (!last) return [];
+  const from = monthEnd(last[0]);
+  let prev = valueAtOrBefore(fed, from);
+  if (prev === null) return [];
+  const out: RealRateRow[] = [];
+  for (const [d, f] of fed) {
+    if (d <= from) continue;
+    if (f !== prev) {
+      out.push([d, f, last[1], f - last[1]]);
+      prev = f;
+    }
+  }
+  return out;
+}
+
 export interface PolicyInflationSummary {
   fedDate: string;
   fed: number;

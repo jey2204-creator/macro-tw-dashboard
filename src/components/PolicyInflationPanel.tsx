@@ -50,6 +50,7 @@ import {
   REAL_RATE_TIGHT,
   lastSignFlip,
   realRateSeries,
+  realRateTail,
   splicePolicyRate,
   summarize,
   valueAtOrBefore,
@@ -368,6 +369,8 @@ export function PolicyInflationPanel({ version, themeKey, foreign = null, now }:
   const showSpx = equity !== null;
   const indexLabel = indexId ? INDICES.find((i) => i.id === indexId)!.label : '';
   const real = useMemo<RealRateRow[]>(() => realRateSeries(fed, coreCpi), [fed, coreCpi]);
+  // 畫線用：月資料之後 Fed 又動過時補上尾段，線尾標籤才會和讀數列（最新 Fed − 最新核心 CPI）一致
+  const realLine = useMemo<RealRateRow[]>(() => [...real, ...realRateTail(fed, coreCpi)], [real, fed, coreCpi]);
   const summary = useMemo(() => summarize(fed, coreCpi), [fed, coreCpi]);
   const flip = useMemo(() => lastSignFlip(real), [real]);
 
@@ -528,11 +531,11 @@ export function PolicyInflationPanel({ version, themeKey, foreign = null, now }:
       },
       1,
     );
-    realS.setData(real.map((r) => ({ time: r[0] as Time, value: r[3] })));
+    realS.setData(realLine.map((r) => ({ time: r[0] as Time, value: r[3] })));
     {
-      const last = real.at(-1);
+      const last = realLine.at(-1);
       const realFmt = (v: number) => `${v > 0 ? '+' : ''}${v.toFixed(2)}`;
-      const realPts = real.map((r) => [r[0], r[3]] as Point);
+      const realPts = realLine.map((r) => [r[0], r[3]] as Point);
       // 往左拖曳時：位置跟著線（月資料，取當月月底的 Fed），數字與讀數列一致（那一天的 Fed − 當時最新核心 CPI），
       // 否則 Fed 當月有動作時標籤與讀數列會差一碼
       const realAt = (t: string) => {
@@ -808,7 +811,7 @@ export function PolicyInflationPanel({ version, themeKey, foreign = null, now }:
       chart.remove();
       chartRef.current = null;
     };
-  }, [loaded, fed, coreCpi, coreLine, headLine, pceExtraOn, corePce, us2y, us10y, spx, equity, showSpx, indexLabel, real, extras, coreOn, fxLines, fcOn, fcRows, gdpOn, gdpYoyPts, nowcast, oilOn, wti, jobsOn, jobChg, jobAvg, unrate, themeKey]);
+  }, [loaded, fed, coreCpi, coreLine, headLine, pceExtraOn, corePce, us2y, us10y, spx, equity, showSpx, indexLabel, realLine, extras, coreOn, fxLines, fcOn, fcRows, gdpOn, gdpYoyPts, nowcast, oilOn, wti, jobsOn, jobChg, jobAvg, unrate, themeKey]);
 
   useEffect(() => {
     const chart = chartRef.current;
@@ -963,6 +966,7 @@ export function PolicyInflationPanel({ version, themeKey, foreign = null, now }:
         <p className="small muted ms-rule">
         看 Fed 跟通膨的距離，不看方向：實質政策利率（Fed − 核心CPI）小於 0 是寬鬆，Fed 歷來不會在這裡停止升息；大於 +1pp 才算緊縮，才有降息空間。
         2000、2006、2019、2023 幾次升息頂點都出現在實質利率翻正之後，但翻正不等於馬上降息（2023 翻正後又撐了一年）。
+        實質利率的線是月資料（每月一點＝該月月底的 Fed − 該月核心 CPI）；最新一筆核心 CPI 之後 Fed 若又升降息，線尾會在動作當天補一段（新的 Fed − 最新核心 CPI），所以線尾標籤和上方讀數一致，等下一次 CPI 公布再回到每月一點。
         核心 CPI 是落後指標；整體 CPI 用來解釋油價飆時 Fed 為什麼不動，核心 PCE 是 Fed 正式目標但晚兩週。
         圖上每一格各線尾端的小標籤是最新值（只標數字，外框顏色＝線色、對照上方晶片的顏色認線，排在圖表右側留白，月資料的線較早結束、用細線連過去；擠在一起時上下錯開），灰框「2%」標的是 Fed 的通膨目標虛線；往左拖曳看舊資料時，標籤改標「畫面右緣那一天」的數值（月資料取當月或之前最後一筆），右緣標籤欄會蓋一層淡底色，上方讀數列也換成那一天、日期變橘色加「◀」提醒不是最新值，「↺ 重設」會變成「↻ 回最新」，按下回到最新；讀數列「核心距 2%」是十字線那天核心 CPI 離目標多遠。
         核心 CPI 的線可以關掉專心看整體 CPI，但關掉只是不畫線：實質利率、緊縮／寬鬆判讀一律以核心 CPI 計，不要拿圖上「Fed − 整體 CPI」的距離來讀（油價飆時整體 CPI 會讓 Fed 看起來不夠緊，那不是 Fed 的算法）。
