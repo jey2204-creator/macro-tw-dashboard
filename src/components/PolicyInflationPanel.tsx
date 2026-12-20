@@ -103,7 +103,7 @@ type ExtraId = (typeof EXTRA_LINES)[number]['id'];
  */
 const INFL_GROUPS = [
   { id: 'cpi', label: 'CPI 組', core: '核心CPI', head: '整體CPI', headShort: 'CPI', coreAria: '核心 CPI', headAria: '整體 CPI', hint: 'Fed 決策主要看的' },
-  { id: 'pce', label: 'PCE 組', core: '核心PCE', head: '整體PCE', headShort: 'PCE', coreAria: '核心 PCE', headAria: '整體 PCE', hint: 'Fed 2% 目標的正式尺，比 CPI 晚約兩週' },
+  { id: 'pce', label: 'PCE 組', core: '核心PCE', head: '整體PCE', headShort: 'PCE', coreAria: '核心 PCE', headAria: '整體 PCE', hint: 'Fed 2% 目標的尺，晚 CPI 兩週' },
   { id: 'ppi', label: 'PPI 組', core: '核心PPI', head: '整體PPI', headShort: 'PPI', coreAria: '核心 PPI', headAria: '整體 PPI', hint: '上游出廠價，波動大、不是 Fed 目標' },
 ] as const;
 type InflGroup = (typeof INFL_GROUPS)[number]['id'];
