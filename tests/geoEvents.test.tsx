@@ -153,9 +153,9 @@ describe('聽證會', () => {
     expect(GEO_EVENTS.filter((e) => e.type === 'hearing').map((e) => `${e.start} ${e.short} ${e.react}`)).toEqual([
       '2026-04-21 華許提名 2026-04-22',
       '2026-07-14 華許作證 2026-07-15',
-      '2026-12-03 黃仁勳聽證 2026-12-04',
-      '2026-12-10 黃仁勳閉門 2026-12-11',
-      '2026-12-17 盧特尼克 2026-12-18',
+      '2026-12-03 黃聽證 2026-12-04',
+      '2026-12-10 黃閉門 2026-12-11',
+      '2026-12-17 盧聽證 2026-12-18',
     ]);
     // 公開場有開始時刻（美東 10:00＝台北 23:00）；閉門場與時間未公布的列全天
     expect(geoAtText(GEO_EVENTS.find((e) => e.id === 'nvda-huang-senate-2026')!)).toBe('台北 12/03（四）23:00');
@@ -234,6 +234,28 @@ describe('升降息', () => {
     expect(geoByReactionDay(['2026-09-17', '2026-12-09', '2026-12-10']).get('2026-12-10')?.some((g) => g.type === 'fed')).toBe(true);
     const ics = buildIcs({ summary: null, calendar: null, now, schedule: [] }).replace(/\r\n /g, '');
     expect(ics).not.toContain('fomc-hike-2026-12');
+  });
+});
+
+describe('晶片法規', () => {
+  it('2022 晶片法案、2022 對中管制、2026 出口管制現代化法案：📜、標「晶片法規」；連假後第一個交易日反應', () => {
+    expect(GEO_EVENTS.filter((e) => e.type === 'law').map((e) => `${e.start} ${e.short} ${e.react}`)).toEqual([
+      '2022-08-09 晶片法案 2022-08-10',
+      '2022-10-07 晶片管制 2022-10-11',
+      '2026-12-21 晶片法案 2026-12-22',
+    ]);
+    const e = GEO_EVENTS.find((x) => x.id === 'ecma-2026')!;
+    expect(geoIcon(e)).toBe('📜');
+    expect(GEO_TYPE_TEXT[e.type]).toBe('晶片法規');
+    expect(recentGeo(at('2026-12-23T19:00:00'), 5).some((g) => g.id === 'ecma-2026')).toBe(true);
+    expect(geoProblems()).toEqual([]);
+  });
+
+  it('晶片法規另計：第 5 筆才報錯', () => {
+    const lw = (id: string, d: string) => ev({ id, type: 'law', start: d, react: d });
+    const four = [1, 2, 3, 4].map((m) => lw(`l${m}`, `2027-0${m}-01`));
+    expect(geoProblems(four)).toEqual([]);
+    expect(geoProblems([...four, lw('l5', '2027-05-01')])).toEqual(['2027 年晶片法規 5 筆，超過上限 4']);
   });
 });
 

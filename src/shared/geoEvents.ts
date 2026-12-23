@@ -2,17 +2,17 @@ import geoFile from '../../config/geo-events.json';
 import { addDays, daysBetween, todayInTaipei } from './dates';
 
 /**
- * 重大事件（config/geo-events.json，人工維護）：APEC、G20、川習會、關稅期限、美國選舉、戰爭轉折日（俄烏開戰、停火、和談；美軍直接出兵：2001 阿富汗、2003 伊拉克、2025 空襲伊朗核設施、2026 委內瑞拉、2026 美伊戰爭）、關稅轉折日（2018–2019 第一次貿易戰、2025 對等關稅）、科技大會（黃仁勳在 GTC、CES、COMPUTEX 的主題演講、TPCA 台灣電路板展、SEMICON Taiwan、OCP 全球高峰會，2023 年起）、NVIDIA 財報（2023 年起每季）、美國國會聽證會（Fed 主席提名與半年度貨幣政策報告，2026 年起；2026-12 黃仁勳、盧特尼克：NVIDIA 晶片流入中國的調查）、訴訟（大型科技股重大案件的判決、和解、罰款宣判與開庭日，Meta 2025 年起：FTC 反壟斷一審、青少年／成癮案判決、多州和解、劍橋分析案罰款、2027 學區指標審判）、Fed 升降息（利率真的有變的 FOMC 決議，2026 年起；只標在 K 棒上，事件列與行事曆已有 FOMC）。
+ * 重大事件（config/geo-events.json，人工維護）：APEC、G20、川習會、關稅期限、美國選舉、戰爭轉折日（俄烏開戰、停火、和談；美軍直接出兵：2001 阿富汗、2003 伊拉克、2025 空襲伊朗核設施、2026 委內瑞拉、2026 美伊戰爭）、關稅轉折日（2018–2019 第一次貿易戰、2025 對等關稅）、科技大會（黃仁勳在 GTC、CES、COMPUTEX 的主題演講、TPCA 台灣電路板展、SEMICON Taiwan、OCP 全球高峰會，2023 年起）、NVIDIA 財報（2023 年起每季）、美國國會聽證會（Fed 主席提名與半年度貨幣政策報告，2026 年起；2026-12 黃仁勳、盧特尼克：NVIDIA 晶片流入中國的調查）、訴訟（大型科技股重大案件的判決、和解、罰款宣判與開庭日，Meta 2025 年起：FTC 反壟斷一審、青少年／成癮案判決、多州和解、劍橋分析案罰款、2027 學區指標審判）、Fed 升降息（利率真的有變的 FOMC 決議，2026 年起；只標在 K 棒上，事件列與行事曆已有 FOMC）、晶片法規（美國晶片立法與出口管制規則：2022-08 晶片法案、2022-10 對中管制、2026-12 出口管制現代化法案）。
  * 沒有公布數字 → 算不出門檻，一律不計分；一年不到 10 筆 → 不做回測、不列反應日統計。
  * 用途：①頁首事件列與行事曆訂閱（事前提醒）②跨市場對照加權 K 棒上方的 ■ 標記（事後看台股怎麼反應）。
  */
 
-export type GeoType = 'summit' | 'bilateral' | 'election' | 'deadline' | 'war' | 'shock' | 'tariff' | 'tech' | 'earnings' | 'hearing' | 'court' | 'fed';
+export type GeoType = 'summit' | 'bilateral' | 'election' | 'deadline' | 'war' | 'shock' | 'tariff' | 'tech' | 'earnings' | 'hearing' | 'court' | 'fed' | 'law';
 
-export const GEO_TYPE_TEXT: Record<GeoType, string> = { summit: '峰會', bilateral: '雙邊會談', election: '選舉', deadline: '期限', war: '戰爭', shock: '突發', tariff: '關稅', tech: '科技大會', earnings: '財報', hearing: '聽證會', court: '訴訟', fed: '升降息' };
+export const GEO_TYPE_TEXT: Record<GeoType, string> = { summit: '峰會', bilateral: '雙邊會談', election: '選舉', deadline: '期限', war: '戰爭', shock: '突發', tariff: '關稅', tech: '科技大會', earnings: '財報', hearing: '聽證會', court: '訴訟', fed: '升降息', law: '晶片法規' };
 
-/** 事件列／行事曆的圖示：科技大會 🎤、財報 📊、聽證會 🏛️、訴訟 ⚖️、升降息 🏦，其餘 🌐 */
-export const geoIcon = (e: Pick<GeoEvent, 'type'>): string => (e.type === 'tech' ? '🎤' : e.type === 'earnings' ? '📊' : e.type === 'hearing' ? '🏛️' : e.type === 'court' ? '⚖️' : e.type === 'fed' ? '🏦' : '🌐');
+/** 事件列／行事曆的圖示：科技大會 🎤、財報 📊、聽證會 🏛️、訴訟 ⚖️、升降息 🏦、晶片法規 📜，其餘 🌐 */
+export const geoIcon = (e: Pick<GeoEvent, 'type'>): string => (e.type === 'tech' ? '🎤' : e.type === 'earnings' ? '📊' : e.type === 'hearing' ? '🏛️' : e.type === 'court' ? '⚖️' : e.type === 'fed' ? '🏦' : e.type === 'law' ? '📜' : '🌐');
 
 export interface GeoEvent {
   id: string;
@@ -34,7 +34,7 @@ export interface GeoEvent {
   tentative?: boolean;
 }
 
-/** 每個日曆年最多幾筆（不含科技大會、財報、戰爭、突發、聽證會、訴訟）：超過代表清單開始洗版，要先刪再加 */
+/** 每個日曆年最多幾筆（不含科技大會、財報、戰爭、突發、聽證會、訴訟、升降息、晶片法規）：超過代表清單開始洗版，要先刪再加 */
 export const GEO_MAX_PER_YEAR = 10;
 /** 科技大會每年最多幾筆（GTC、CES、COMPUTEX、TPCA、SEMICON、OCP 各一，加 GTC 區域場一場，例：2026 GTC DC）：另計，不擠掉政經事件 */
 export const GEO_MAX_TECH_PER_YEAR = 7;
@@ -50,6 +50,8 @@ export const GEO_MAX_HEARING_PER_YEAR = 6;
 export const GEO_MAX_COURT_PER_YEAR = 4;
 /** Fed 升降息每年最多幾筆（FOMC 一年 8 場，只放利率真的有變的場次）：另計，2026 年 2 筆 */
 export const GEO_MAX_FED_PER_YEAR = 8;
+/** 晶片法規每年最多幾筆（美國晶片立法、出口管制規則；通過、簽署或否決）：另計 */
+export const GEO_MAX_LAW_PER_YEAR = 4;
 
 /**
  * 只在跨市場 K 棒上標記、不進事件列與行事曆的類型：
@@ -75,6 +77,7 @@ export function geoProblems(events: readonly GeoEvent[] = GEO_EVENTS): string[] 
   const hearingPerYear = new Map<string, number>();
   const courtPerYear = new Map<string, number>();
   const fedPerYear = new Map<string, number>();
+  const lawPerYear = new Map<string, number>();
   for (const e of events) {
     if (ids.has(e.id)) out.push(`${e.id}：id 重複`);
     ids.add(e.id);
@@ -89,7 +92,7 @@ export function geoProblems(events: readonly GeoEvent[] = GEO_EVENTS): string[] 
     }
     if ([...e.short].length > 8) out.push(`${e.id}：short 超過 8 個字`);
     const y = e.start.slice(0, 4);
-    const bucket = e.type === 'tech' ? techPerYear : e.type === 'earnings' ? earnPerYear : e.type === 'war' ? warPerYear : e.type === 'shock' ? shockPerYear : e.type === 'hearing' ? hearingPerYear : e.type === 'court' ? courtPerYear : e.type === 'fed' ? fedPerYear : perYear;
+    const bucket = e.type === 'tech' ? techPerYear : e.type === 'earnings' ? earnPerYear : e.type === 'war' ? warPerYear : e.type === 'shock' ? shockPerYear : e.type === 'hearing' ? hearingPerYear : e.type === 'court' ? courtPerYear : e.type === 'fed' ? fedPerYear : e.type === 'law' ? lawPerYear : perYear;
     bucket.set(y, (bucket.get(y) ?? 0) + 1);
   }
   for (const [y, n] of perYear) if (n > GEO_MAX_PER_YEAR) out.push(`${y} 年 ${n} 筆，超過上限 ${GEO_MAX_PER_YEAR}`);
@@ -99,6 +102,7 @@ export function geoProblems(events: readonly GeoEvent[] = GEO_EVENTS): string[] 
   for (const [y, n] of hearingPerYear) if (n > GEO_MAX_HEARING_PER_YEAR) out.push(`${y} 年聽證會 ${n} 筆，超過上限 ${GEO_MAX_HEARING_PER_YEAR}`);
   for (const [y, n] of courtPerYear) if (n > GEO_MAX_COURT_PER_YEAR) out.push(`${y} 年訴訟 ${n} 筆，超過上限 ${GEO_MAX_COURT_PER_YEAR}`);
   for (const [y, n] of fedPerYear) if (n > GEO_MAX_FED_PER_YEAR) out.push(`${y} 年升降息 ${n} 筆，超過上限 ${GEO_MAX_FED_PER_YEAR}`);
+  for (const [y, n] of lawPerYear) if (n > GEO_MAX_LAW_PER_YEAR) out.push(`${y} 年晶片法規 ${n} 筆，超過上限 ${GEO_MAX_LAW_PER_YEAR}`);
   for (const [y, n] of techPerYear) if (n > GEO_MAX_TECH_PER_YEAR) out.push(`${y} 年科技大會 ${n} 筆，超過上限 ${GEO_MAX_TECH_PER_YEAR}`);
   return out;
 }
