@@ -3,6 +3,7 @@ import {
   lastSignFlip,
   monthEnd,
   realRateSeries,
+  realRateTail,
   realRateState,
   splicePolicyRate,
   summarize,
@@ -51,6 +52,23 @@ describe('政策利率 vs 通膨', () => {
     expect(rows[1]![3]).toBeCloseTo(-0.25, 6);
     // Fed 2026-01-28 之前無資料 → 2025 年若有年增也會略過
     expect(realRateSeries([['2026-03-01', 4]], yoy)).toHaveLength(0);
+  });
+
+  it('實質利率尾段：最後一個通膨月份之後 Fed 又動過 → 在變動日補點，線尾＝最新 Fed − 最新通膨', () => {
+    const yoy: [string, number][] = [['2026-10-01', 3.0], ['2026-11-01', 2.9]];
+    const fed: [string, number][] = [['2026-11-28', 4.0], ['2026-12-09', 4.0], ['2026-12-10', 4.25], ['2026-12-18', 4.25]];
+    const tail = realRateTail(fed, yoy);
+    expect(tail).toHaveLength(1);
+    expect(tail[0]![0]).toBe('2026-12-10');
+    expect(tail[0]![3]).toBeCloseTo(1.35, 6);
+    expect(tail[0]![3]).toBeCloseTo(summarize(fed, yoy)!.real, 6);
+    // 沒有變動、變動發生在該月月底之前（已算進月資料）、沒有資料 → 不補
+    expect(realRateTail([['2026-11-28', 4.0], ['2026-12-18', 4.0]], yoy)).toEqual([]);
+    expect(realRateTail([['2026-11-10', 4.0], ['2026-11-20', 4.25], ['2026-12-18', 4.25]], yoy)).toEqual([]);
+    expect(realRateTail(fed, [])).toEqual([]);
+    expect(realRateTail([['2026-12-10', 4.25]], yoy)).toEqual([]);
+    // 連續兩次變動各補一點
+    expect(realRateTail([['2026-11-28', 4.0], ['2026-12-10', 4.25], ['2027-01-28', 4.5]], yoy).map((r) => [r[0], r[1]])).toEqual([['2026-12-10', 4.25], ['2027-01-28', 4.5]]);
   });
 
   it('狀態分類與目前讀數', () => {

@@ -147,8 +147,9 @@ describe('政策利率 vs 通膨面板', () => {
       { price: 1, title: undefined, axis: false },
     ]);
     // 圖內標籤（右側留白一欄）：2% 目標＋各線線尾最新值（只標數字：Fed、目標、核心、CPI、2Y）；讀數列有核心距 2%
-    // 下面各格也標線尾值：實質利率線的最後一點是 2025-09 月底（Fed 4.25 − 核心 3.0），與頁首「最新 Fed」讀數 +1.10 不同屬正常
-    expect(chartLog.labels).toEqual([['4.10', '2%', '3.0', '4.0', '3.70'], ['+1.25'], ['6,700']]);
+    // 下面各格也標線尾值
+    // 實質利率線尾：9 月核心 CPI 之後 Fed 10/15 又動過（4.25 → 4.10）→ 線補尾段，標籤＝讀數 +1.10（不是月資料的 +1.25）
+    expect(chartLog.labels).toEqual([['4.10', '2%', '3.0', '4.0', '3.70'], ['+1.10'], ['6,700']]);
     expect(document.querySelector('.cm-legend')!.textContent).toMatch(/實質 \+1\.10pp ｜ 緊縮（≥ \+1pp） ｜ 核心距 2% \+1\.00pp/);
     expect(screen.getByRole('button', { name: '整體 CPI' }).getAttribute('aria-pressed')).toBe('true');
     expect(screen.getByRole('button', { name: '核心 PCE' }).getAttribute('aria-pressed')).toBe('false');
@@ -328,6 +329,73 @@ describe('政策利率 vs 通膨面板', () => {
     // 圖內標籤：每條線給那一天的數值；2% 目標固定不變；那天還沒有資料的線（2Y）不標
     const at = (p: (typeof chartLog.prims)[number]) => (p.labels ?? []).map((l) => (l.at ? (l.at('2025-09-17')?.text ?? null) : l.text));
     expect(chartLog.prims.slice(0, 3).map(at)).toEqual([['4.50', '2%', '3.0', '4.0', null], ['+1.50'], ['6,600']]);
+  });
+
+  it('通膨組合：切 PCE 組／PPI 組只換上格兩條線與晶片名稱，實質利率仍以核心 CPI 計，選擇記住；沒資料的組不給選', async () => {
+    // 預設資料只有核心 PCE → 有 PCE 組、沒有 PPI 組
+    const first = render(<PolicyInflationPanel version="v1" themeKey="auto-false-tw" />);
+    await waitFor(() => expect(chartLog.series.length).toBe(6));
+    expect(screen.getByRole('button', { name: 'CPI 組' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.queryByRole('button', { name: 'PPI 組' })).toBeNull();
+    first.unmount();
+    chartLog.series = [];
+    chartLog.priceLines = [];
+
+    // 補上整體 PCE 3.5%、PPI 5%、核心 PPI 4.5%
+    const extra: Record<string, SeriesFile> = {
+      ...FILES,
+      pce: series('pce', months(0, 21, (i) => 100 * 1.035 ** (i / 12))),
+      ppi: series('ppi', months(0, 21, (i) => 100 * 1.05 ** (i / 12))),
+      core_ppi: series('core_ppi', months(0, 21, (i) => 100 * 1.045 ** (i / 12))),
+    };
+    vi.stubGlobal('fetch', (url: string) => {
+      const id = /series\/([a-z0-9_]+)\.json/.exec(url)?.[1] ?? '';
+      const f = extra[id];
+      return Promise.resolve(f ? new Response(JSON.stringify(f), { status: 200 }) : new Response('not found', { status: 404 }));
+    });
+    render(<PolicyInflationPanel version="v2" themeKey="auto-false-tw" />);
+    await waitFor(() => expect(chartLog.series.length).toBe(6));
+    const legendText = () => document.querySelector('.cm-legend')!.textContent ?? '';
+    expect(legendText()).toMatch(/Fed 4\.10% ｜ 核心CPI 3\.0% ｜ CPI 4\.0%/);
+
+    // PPI 組：線數不變（核心＋整體各一條），晶片改名，核心 PCE 副線晶片收起
+    fireEvent.click(screen.getByRole('button', { name: 'PPI 組' }));
+    await waitFor(() => expect(chartLog.series.length).toBe(12));
+    expect(window.localStorage.getItem('pi-grp')).toBe('ppi');
+    expect(screen.getByRole('button', { name: '核心 PPI' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: '整體 PPI' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.queryByRole('button', { name: '核心 CPI' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '核心 PCE' })).toBeNull();
+    expect(legendText()).toMatch(/Fed 4\.10% ｜ 核心PPI 4\.5% ｜ PPI 5\.0%/);
+    // 實質利率與頁首讀數不跟著換
+    expect(legendText()).toMatch(/實質 \+1\.10pp ｜ 緊縮（≥ \+1pp） ｜ 核心距 2% \+1\.00pp ｜ 實質以核心CPI 3\.0% 計（圖上是 PPI 組）/);
+    expect(legendText()).not.toMatch(/核心PCE 距/);
+    expect(document.querySelector('.pi-state')!.textContent).toMatch(/\+1\.10pp（Fed 4\.10% − 核心CPI 3\.0%）/);
+    // 線尾標籤跟著換成該組數值
+    expect(chartLog.labels.at(-3)).toEqual(expect.arrayContaining(['4.5', '5.0']));
+
+    // PCE 組：多一個「核心PCE 距 2%」
+    fireEvent.click(screen.getByRole('button', { name: 'PCE 組' }));
+    await waitFor(() => expect(chartLog.series.length).toBe(18));
+    expect(window.localStorage.getItem('pi-grp')).toBe('pce');
+    expect(legendText()).toMatch(/Fed 4\.10% ｜ 核心PCE 2\.8% ｜ PCE 3\.5%/);
+    expect(legendText()).toMatch(/核心PCE 距 2% \+0\.80pp ｜ 實質以核心CPI 3\.0% 計（圖上是 PCE 組）/);
+    // 2% 目標線每次建圖都在
+    expect(chartLog.priceLines.filter((l) => l.price === 2).length).toBe(3);
+
+    // 核心線可關：只剩整體
+    fireEvent.click(screen.getByRole('button', { name: '核心 PCE' }));
+    await waitFor(() => expect(chartLog.series.length).toBe(23));
+    expect(legendText()).toMatch(/Fed 4\.10% ｜ PCE 3\.5%/);
+    expect(legendText()).not.toMatch(/核心PCE 2\.8%/);
+  });
+
+  it('記住的通膨組合沒有資料時退回 CPI 組', async () => {
+    window.localStorage.setItem('pi-grp', 'ppi');
+    render(<PolicyInflationPanel version="v1" themeKey="auto-false-tw" />);
+    await waitFor(() => expect(chartLog.series.length).toBe(6));
+    expect(screen.getByRole('button', { name: 'CPI 組' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: '核心 CPI' })).toBeTruthy();
   });
 
   it('切換核心 PCE 會加序列並記住；區間預設 5 年', async () => {

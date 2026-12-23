@@ -50,6 +50,7 @@ import {
   REAL_RATE_TIGHT,
   lastSignFlip,
   realRateSeries,
+  realRateTail,
   splicePolicyRate,
   summarize,
   valueAtOrBefore,
@@ -97,6 +98,18 @@ const EXTRA_LINES = [
 const EXTRA_COLOR: Record<ExtraId, string> = { cpi: 'var(--ma60)', core_pce: 'var(--ma240)', us2y: 'var(--ma120)', us10y: 'var(--ma10)' };
 type ExtraId = (typeof EXTRA_LINES)[number]['id'];
 
+/**
+ * 通膨組合（一次一組）：上格的「核心」「整體」兩條線換成該組的序列，顏色不變（藍＝核心、橘＝整體）。
+ * 兩顆開關沿用 pi-core／pi-cpi；實質利率、緊縮／寬鬆判讀不跟著換，一律以核心 CPI 計。
+ */
+const INFL_GROUPS = [
+  { id: 'cpi', label: 'CPI 組', core: '核心CPI', head: '整體CPI', headShort: 'CPI', coreAria: '核心 CPI', headAria: '整體 CPI', hint: 'Fed 決策主要看的' },
+  { id: 'pce', label: 'PCE 組', core: '核心PCE', head: '整體PCE', headShort: 'PCE', coreAria: '核心 PCE', headAria: '整體 PCE', hint: 'Fed 2% 目標的尺，晚 CPI 兩週' },
+  { id: 'ppi', label: 'PPI 組', core: '核心PPI', head: '整體PPI', headShort: 'PPI', coreAria: '核心 PPI', headAria: '整體 PPI', hint: '上游出廠價，波動大、不是 Fed 目標' },
+] as const;
+type InflGroup = (typeof INFL_GROUPS)[number]['id'];
+const INFL_GROUP_IDS: readonly InflGroup[] = ['cpi', 'pce', 'ppi'];
+
 /** 第三格可選指數（一次一個；表格四個並排）。費半 1994、加權 1997 起，樣本比 S&P 少 */
 const INDICES = [
   { id: 'spx', label: 'S&P 500', short: 'S&P' },
@@ -108,9 +121,9 @@ type IndexId = (typeof INDICES)[number]['id'];
 type IndexPick = IndexId | 'off';
 const INDEX_PICKS: readonly IndexPick[] = ['spx', 'nasdaq', 'sox', 'taiex', 'off'];
 
-const IDS = ['fed', 'fed_target_legacy', 'core_cpi', 'cpi', 'core_pce', 'us2y', 'us10y', 'gdp', 'gdpnow', 'wti', 'wti_legacy', 'nfp', 'unrate', 'nrou', 'mich', 'be5y5y', 'ahe', 'baa10y', 'hy_oas', 'dxy', 'usdtwd', 'usdtwd_legacy', ...INDICES.map((i) => i.id)];
+const IDS = ['fed', 'fed_target_legacy', 'core_cpi', 'cpi', 'core_pce', 'pce', 'ppi', 'core_ppi', 'us2y', 'us10y', 'gdp', 'gdpnow', 'wti', 'wti_legacy', 'nfp', 'unrate', 'nrou', 'mich', 'be5y5y', 'ahe', 'baa10y', 'hy_oas', 'dxy', 'usdtwd', 'usdtwd_legacy', ...INDICES.map((i) => i.id)];
 /** FRED 的 USD/TWD（長期、乾淨）抓不到時退回 Yahoo，照常顯示（回測只剩 2004 起且較吵），不報載入失敗 */
-const OPTIONAL_IDS = new Set(['usdtwd_legacy', 'nrou', 'mich', 'be5y5y', 'ahe', 'us10y', 'gdp', 'gdpnow', 'wti', 'wti_legacy', 'nfp']);
+const OPTIONAL_IDS = new Set(['pce', 'ppi', 'core_ppi', 'usdtwd_legacy', 'nrou', 'mich', 'be5y5y', 'ahe', 'us10y', 'gdp', 'gdpnow', 'wti', 'wti_legacy', 'nfp']);
 /** Fed 立場卡回測起點（Greenspan 上任那年；之前 Fed 以貨幣供給為操作目標） */
 const STANCE_FROM = '1987-01-01';
 const STANCE_INDEX_IDS = ['spx', 'taiex'] as const;
@@ -210,6 +223,7 @@ export function PolicyInflationPanel({ version, themeKey, foreign = null, now }:
     us10y: loadPref('pi-10y', ['1', '0'] as const, '0') === '1',
   }));
   const [coreOn, setCoreOn] = useState(() => loadPref('pi-core', ['1', '0'] as const, '1') === '1');
+  const [groupPick, setGroupPick] = useState<InflGroup>(() => loadPref<InflGroup>('pi-grp', INFL_GROUP_IDS, 'cpi'));
   const [indexPick, setIndexPick] = useState<IndexPick>(() => loadPref<IndexPick>('pi-idx', INDEX_PICKS, 'spx'));
   // 第五格：外資買賣超／GDP 成長率／關（預設關、記住選擇；舊的外資開關 pi-fc 開著就沿用成「外資」）
   const [p5, setP5] = useState<P5>(() => loadPref<P5>('pi-p5', P5_PICKS, loadPref('pi-fc', ['1', '0'] as const, '0') === '1' ? 'fc' : 'off'));
@@ -232,7 +246,7 @@ export function PolicyInflationPanel({ version, themeKey, foreign = null, now }:
   const [chartGen, setChartGen] = useState(0);
 
   const files = useSeriesMap(near ? IDS : [], version);
-  const { fed, coreCpi, cpi, corePce, us2y, us10y, gdpSaar, gdpNowPts, wti, jobChg, unrate, nrou, mich, be5y5y, wageYoy, credit, hy, dxy, twd, indexBars } = useMemo(() => {
+  const { fed, coreCpi, cpi, corePce, pce, ppi, corePpi, us2y, us10y, gdpSaar, gdpNowPts, wti, jobChg, unrate, nrou, mich, be5y5y, wageYoy, credit, hy, dxy, twd, indexBars } = useMemo(() => {
     const ready = (id: string) => (files[id]?.status === 'ready' ? files[id]!.data.data : null);
     const upper = ready('fed');
     return {
@@ -240,6 +254,9 @@ export function PolicyInflationPanel({ version, themeKey, foreign = null, now }:
       coreCpi: ready('core_cpi') ? yoyPoints(ready('core_cpi')!) : ([] as Point[]),
       cpi: ready('cpi') ? yoyPoints(ready('cpi')!) : ([] as Point[]),
       corePce: ready('core_pce') ? yoyPoints(ready('core_pce')!) : ([] as Point[]),
+      pce: ready('pce') ? yoyPoints(ready('pce')!) : ([] as Point[]),
+      ppi: ready('ppi') ? yoyPoints(ready('ppi')!) : ([] as Point[]),
+      corePpi: ready('core_ppi') ? yoyPoints(ready('core_ppi')!) : ([] as Point[]),
       us2y: (ready('us2y') ?? []).map((b) => [b[0], b[4]] as Point),
       us10y: (ready('us10y') ?? []).map((b) => [b[0], b[4]] as Point),
       gdpSaar: (ready('gdp') ?? []).map((b) => [b[0], b[4]] as Point),
@@ -352,8 +369,27 @@ export function PolicyInflationPanel({ version, themeKey, foreign = null, now }:
   const showSpx = equity !== null;
   const indexLabel = indexId ? INDICES.find((i) => i.id === indexId)!.label : '';
   const real = useMemo<RealRateRow[]>(() => realRateSeries(fed, coreCpi), [fed, coreCpi]);
+  // 畫線用：月資料之後 Fed 又動過時補上尾段，線尾標籤才會和讀數列（最新 Fed − 最新核心 CPI）一致
+  const realLine = useMemo<RealRateRow[]>(() => [...real, ...realRateTail(fed, coreCpi)], [real, fed, coreCpi]);
   const summary = useMemo(() => summarize(fed, coreCpi), [fed, coreCpi]);
   const flip = useMemo(() => lastSignFlip(real), [real]);
+
+  // 通膨組合：該組兩條線都抓不到資料就不給選；選到的組沒資料時退回 CPI 組
+  const groupLines = useMemo<Record<InflGroup, { core: Point[]; head: Point[] }>>(
+    () => ({ cpi: { core: coreCpi, head: cpi }, pce: { core: corePce, head: pce }, ppi: { core: corePpi, head: ppi } }),
+    [coreCpi, cpi, corePce, pce, corePpi, ppi],
+  );
+  const groupHas = (g: InflGroup) => groupLines[g].core.length > 0 || groupLines[g].head.length > 0;
+  const group: InflGroup = groupHas(groupPick) ? groupPick : 'cpi';
+  const groupDef = INFL_GROUPS.find((g) => g.id === group)!;
+  const coreLine = groupLines[group].core;
+  const headLine = groupLines[group].head;
+  const pickGroup = (g: InflGroup) => {
+    setGroupPick(g);
+    savePref('pi-grp', g);
+  };
+  // 核心 PCE 副線只在 CPI 組提供（PCE 組它就是主線；PPI 組維持一次兩條通膨線）
+  const pceExtraOn = group === 'cpi' && extras.core_pce;
 
   const pickRange = (r: RangeKey) => {
     setRange(r);
@@ -454,10 +490,11 @@ export function PolicyInflationPanel({ version, themeKey, foreign = null, now }:
       // 2% 目標也標在同一欄（虛線一路畫到標籤），不另外蓋住左側的歷史線
       ends.push({ price: FED_TARGET, text: `${FED_TARGET}%`, color: textColor, endTime: last[0] as Time });
     }
-    if (coreOn) addTop(coreCpi, '--accent', 2, 1);
-    // 整體 CPI：實線（虛線只留給 2% 目標），原本的細虛線在手機上看不清楚
-    if (extras.cpi && cpi.length > 0) addTop(cpi, '--ma60', 2, 1);
-    if (extras.core_pce && corePce.length > 0) addTop(corePce, '--ma240', 1, 1);
+    // 核心／整體兩條線依通膨組合換序列（CPI／PCE／PPI），顏色固定：藍＝核心、橘＝整體
+    if (coreOn && coreLine.length > 0) addTop(coreLine, '--accent', 2, 1);
+    // 整體：實線（虛線只留給 2% 目標），原本的細虛線在手機上看不清楚
+    if (extras.cpi && headLine.length > 0) addTop(headLine, '--ma60', 2, 1);
+    if (pceExtraOn && corePce.length > 0) addTop(corePce, '--ma240', 1, 1);
     // 美債 2Y：市場對未來一年 Fed 利率的押注，跑在 Fed 階梯前面
     if (extras.us2y && us2y.length > 0) addTop(us2y, '--ma120', 1, 2);
     // 美債 10Y：長天期定價錨（房貸、企業借款、股票估值的折現率），比 2Y 更受成長與通膨預期、財政供給影響
@@ -494,11 +531,11 @@ export function PolicyInflationPanel({ version, themeKey, foreign = null, now }:
       },
       1,
     );
-    realS.setData(real.map((r) => ({ time: r[0] as Time, value: r[3] })));
+    realS.setData(realLine.map((r) => ({ time: r[0] as Time, value: r[3] })));
     {
-      const last = real.at(-1);
+      const last = realLine.at(-1);
       const realFmt = (v: number) => `${v > 0 ? '+' : ''}${v.toFixed(2)}`;
-      const realPts = real.map((r) => [r[0], r[3]] as Point);
+      const realPts = realLine.map((r) => [r[0], r[3]] as Point);
       // 往左拖曳時：位置跟著線（月資料，取當月月底的 Fed），數字與讀數列一致（那一天的 Fed − 當時最新核心 CPI），
       // 否則 Fed 當月有動作時標籤與讀數列會差一碼
       const realAt = (t: string) => {
@@ -774,7 +811,7 @@ export function PolicyInflationPanel({ version, themeKey, foreign = null, now }:
       chart.remove();
       chartRef.current = null;
     };
-  }, [loaded, fed, coreCpi, cpi, corePce, us2y, us10y, spx, equity, showSpx, indexLabel, real, extras, coreOn, fxLines, fcOn, fcRows, gdpOn, gdpYoyPts, nowcast, oilOn, wti, jobsOn, jobChg, jobAvg, unrate, themeKey]);
+  }, [loaded, fed, coreCpi, coreLine, headLine, pceExtraOn, corePce, us2y, us10y, spx, equity, showSpx, indexLabel, realLine, extras, coreOn, fxLines, fcOn, fcRows, gdpOn, gdpYoyPts, nowcast, oilOn, wti, jobsOn, jobChg, jobAvg, unrate, themeKey]);
 
   useEffect(() => {
     const chart = chartRef.current;
@@ -861,8 +898,11 @@ export function PolicyInflationPanel({ version, themeKey, foreign = null, now }:
       date,
       fed: fedV,
       core: coreV,
-      cpi: extras.cpi ? at(cpi) : null,
-      pce: extras.core_pce ? at(corePce) : null,
+      // 圖上的核心／整體線（依通膨組合）；core 一律是核心 CPI（實質利率用）
+      lineCore: coreOn ? at(coreLine) : null,
+      cpi: extras.cpi ? at(headLine) : null,
+      pce: pceExtraOn ? at(corePce) : null,
+      corePce: at(corePce),
       real: fedV !== null && coreV !== null ? fedV - coreV : null,
       us2y: y2,
       spread2y: y2 !== null && fedV !== null ? y2 - fedV : null,
@@ -882,7 +922,7 @@ export function PolicyInflationPanel({ version, themeKey, foreign = null, now }:
           ? { mode: 'pct' as const, base: fxLines.twd.baseDate, dxy: valueAtOrBefore(fxLines.dxy.points, date), twd: valueAtOrBefore(fxLines.twd.points, date), rate: valueAtOrBefore(twd, date) }
           : { mode: 'raw' as const, id: fxLines.id, base: fxLines.line.baseDate, value: valueAtOrBefore(fxLines.raw, date), change: valueAtOrBefore(fxLines.line.points, date) },
     };
-  }, [loaded, hoverTime, followTime, fed, coreCpi, cpi, corePce, us2y, us10y, gdpYoyPts, gdpSaar, nowcast, wti, oilOn, jobChg, unrate, spx, equity, showSpx, extras, fxLines, twd]);
+  }, [loaded, hoverTime, followTime, fed, coreCpi, coreLine, headLine, pceExtraOn, coreOn, corePce, us2y, us10y, gdpYoyPts, gdpSaar, nowcast, wti, oilOn, jobChg, unrate, spx, equity, showSpx, extras, fxLines, twd]);
   const currentPhase = equity ? phaseAt(equity.segments, spx.at(-1)![0]) : null;
   // 2Y − Fed：低於 −0.25pp 市場押降息、高於 +0.25pp 押升息（約一碼）
   const spreadText = (v: number | null) =>
@@ -926,9 +966,11 @@ export function PolicyInflationPanel({ version, themeKey, foreign = null, now }:
         <p className="small muted ms-rule">
         看 Fed 跟通膨的距離，不看方向：實質政策利率（Fed − 核心CPI）小於 0 是寬鬆，Fed 歷來不會在這裡停止升息；大於 +1pp 才算緊縮，才有降息空間。
         2000、2006、2019、2023 幾次升息頂點都出現在實質利率翻正之後，但翻正不等於馬上降息（2023 翻正後又撐了一年）。
+        實質利率的線是月資料（每月一點＝該月月底的 Fed − 該月核心 CPI）；最新一筆核心 CPI 之後 Fed 若又升降息，線尾會在動作當天補一段（新的 Fed − 最新核心 CPI），所以線尾標籤和上方讀數一致，等下一次 CPI 公布再回到每月一點。
         核心 CPI 是落後指標；整體 CPI 用來解釋油價飆時 Fed 為什麼不動，核心 PCE 是 Fed 正式目標但晚兩週。
         圖上每一格各線尾端的小標籤是最新值（只標數字，外框顏色＝線色、對照上方晶片的顏色認線，排在圖表右側留白，月資料的線較早結束、用細線連過去；擠在一起時上下錯開），灰框「2%」標的是 Fed 的通膨目標虛線；往左拖曳看舊資料時，標籤改標「畫面右緣那一天」的數值（月資料取當月或之前最後一筆），右緣標籤欄會蓋一層淡底色，上方讀數列也換成那一天、日期變橘色加「◀」提醒不是最新值，「↺ 重設」會變成「↻ 回最新」，按下回到最新；讀數列「核心距 2%」是十字線那天核心 CPI 離目標多遠。
         核心 CPI 的線可以關掉專心看整體 CPI，但關掉只是不畫線：實質利率、緊縮／寬鬆判讀一律以核心 CPI 計，不要拿圖上「Fed − 整體 CPI」的距離來讀（油價飆時整體 CPI 會讓 Fed 看起來不夠緊，那不是 Fed 的算法）。
+        「通膨」那一列可切 CPI 組／PCE 組／PPI 組，一次只看一組：圖上藍線＝該組核心、橘線＝該組整體，下面兩顆晶片跟著改名、各自可關。PCE（個人消費支出物價）和 CPI 同一層，是 Fed 2% 目標正式用的尺，但比 CPI 晚約兩週公布、大半可由 CPI＋PPI 推算；切到 PCE 組時讀數列多一個「核心PCE 距 2%」。PPI（生產者物價，最終需求）是上游出廠價，領先 CPI 約 1～2 個月但波動大得多（2022 年衝到 11% 以上），切過去 Y 軸會被撐高；它不是 Fed 的目標，圖上那條 2% 虛線不適用於 PPI。換組只換圖上的線：實質利率、緊縮／寬鬆判讀、頁首讀數一律仍以核心 CPI 計。三組是同一波通膨的上游、下游與另一把尺，同向不算三個證據；回測過 PPI 對加權沒有增量訊號，全部不計分。PPI 最終需求指數 2009-11 才有，年增線 2010-11 起。
         美債 2Y 是市場對未來一年 Fed 利率的押注，通常跑在 Fed 階梯前面：2Y 低於 Fed 一碼以上＝押降息、高於一碼以上＝押升息；它比 CPI 早反應，但押錯也常見（2024 上半年押六次降息，實際三次）。
         第三格指數（S&P 500／NASDAQ／費半／加權，一次看一個）的線色是 Fed 階段（升息期／高原／降息期／谷底；超過 6 個月沒動作算暫停）。1982 年起四個階段 S&P 年化都是正的，階段本身不是方向訊號；差別在「為什麼降息」：降息後一年內失業率觸發 Sahm 規則的衰退式降息（2001、2007）之後一年 S&P 是負的，保險式降息（1995、1998、2019、2024）則續漲——分類器是失業率和 2Y−Fed，不是 Fed 動作本身。
         「降息性質判定」用降息當天看得到的資料判：就業（Sahm 值 ≥ 0.5）與信用（Baa 公司債 − 美債 10Y ≥ 3.5pp）兩個都到才叫衰退式、只到一個是衰退警訊（例如 2024-09 只有就業到），通膨（核心 CPI 距 2% 超過 1pp）另外標「未解」＝停滯型風險；門檻事先定、不依結果調整，利差單獨看太吵（2011、2016 到過 3.4pp 沒衰退）。高收益債利差 FRED 只給近 3 年，只顯示不進規則。
@@ -946,15 +988,26 @@ export function PolicyInflationPanel({ version, themeKey, foreign = null, now }:
       </p>
       </PanelNote>
 
+      {(groupHas('pce') || groupHas('ppi')) && (
+        <div className="cp-mas" role="group" aria-label="通膨組合">
+          <span className="small muted">通膨</span>
+          {INFL_GROUPS.filter((g) => g.id === 'cpi' || groupHas(g.id)).map((g) => (
+            <button key={g.id} type="button" className="ma-chip" aria-pressed={group === g.id} onClick={() => pickGroup(g.id)}>
+              {g.label}
+            </button>
+          ))}
+          <span className="small muted">{groupDef.hint}</span>
+        </div>
+      )}
       <div className="cp-mas" role="group" aria-label="通膨序列">
-        <button type="button" className="ma-chip" aria-label="核心 CPI" aria-pressed={coreOn} onClick={toggleCore}>
+        <button type="button" className="ma-chip" aria-label={groupDef.coreAria} aria-pressed={coreOn} onClick={toggleCore}>
           <i className="swatch" style={{ background: 'var(--accent)' }} />
-          核心CPI
+          {groupDef.core}
         </button>
-        {EXTRA_LINES.map((e) => (
-          <button key={e.id} type="button" className="ma-chip" aria-label={e.aria} aria-pressed={extras[e.id]} onClick={() => toggleExtra(e.id)}>
+        {EXTRA_LINES.filter((e) => e.id !== 'core_pce' || group === 'cpi').map((e) => (
+          <button key={e.id} type="button" className="ma-chip" aria-label={e.id === 'cpi' ? groupDef.headAria : e.aria} aria-pressed={extras[e.id]} onClick={() => toggleExtra(e.id)}>
             <i className="swatch" style={{ background: EXTRA_COLOR[e.id] }} />
-            {e.label}
+            {e.id === 'cpi' ? groupDef.head : e.label}
           </button>
         ))}
       </div>
@@ -1049,15 +1102,20 @@ export function PolicyInflationPanel({ version, themeKey, foreign = null, now }:
                   <span className="muted">{legend.date}</span>
                 )}{' '}
                 Fed <b>{f2(legend.fed)}%</b>
-                {coreOn && <> ｜ 核心CPI <b>{f1(legend.core)}%</b></>}
-                {legend.cpi !== null && <> ｜ CPI {coreOn ? `${f1(legend.cpi)}%` : <b>{f1(legend.cpi)}%</b>}</>}
+                {legend.lineCore !== null && <> ｜ {groupDef.core} <b>{f1(legend.lineCore)}%</b></>}
+                {legend.cpi !== null && <> ｜ {groupDef.headShort} {legend.lineCore !== null ? `${f1(legend.cpi)}%` : <b>{f1(legend.cpi)}%</b>}</>}
                 {legend.pce !== null && <> ｜ 核心PCE {f1(legend.pce)}%</>}
               </div>
               <div>
                 實質 <b>{fpp(legend.real)}</b>
                 {legend.real !== null && <span className="muted"> ｜ {REAL_RATE_STATE_TEXT[legend.real < 0 ? 'loose' : legend.real >= REAL_RATE_TIGHT ? 'tight' : 'mid']}</span>}
                 {legend.core !== null && <span className="muted"> ｜ 核心距 {FED_TARGET}% {fpp(legend.core - FED_TARGET)}</span>}
-                {!coreOn && <span className="muted"> ｜ 以核心CPI {f1(legend.core)}% 計（線已關）</span>}
+                {group === 'pce' && legend.corePce !== null && <span className="muted"> ｜ 核心PCE 距 {FED_TARGET}% {fpp(legend.corePce - FED_TARGET)}</span>}
+                {group !== 'cpi' ? (
+                  <span className="muted"> ｜ 實質以核心CPI {f1(legend.core)}% 計（圖上是 {groupDef.label}）</span>
+                ) : (
+                  !coreOn && <span className="muted"> ｜ 以核心CPI {f1(legend.core)}% 計（線已關）</span>
+                )}
               </div>
               {legend.us2y !== null && (
                 <div>
