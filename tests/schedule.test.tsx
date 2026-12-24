@@ -71,8 +71,9 @@ describe('官方公布日程', () => {
     const list = upcomingReleases(NOW, 14).map((r) => `${r.kind}:${r.date}`);
     expect(list).toContain('cpi:2026-10-14');
     expect(list).not.toContain('fomc:2026-10-28');
-    // GDPNow 清單只到 12/23
-    expect(scheduleEndsSoon('gdpnow', new Date('2026-12-01T00:00:00Z'))).toBe('2026-12-23');
+    // GDPNow 清單到 2027-12-22：2026 年底不再提醒，到期前 30 天內才提醒
+    expect(scheduleEndsSoon('gdpnow', new Date('2026-12-01T00:00:00Z'))).toBeNull();
+    expect(scheduleEndsSoon('gdpnow', new Date('2027-12-01T00:00:00Z'))).toBe('2027-12-22');
     expect(scheduleEndsSoon('cpi', new Date('2026-12-01T00:00:00Z'))).toBeNull();
   });
 });
