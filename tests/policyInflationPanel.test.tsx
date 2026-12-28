@@ -483,6 +483,8 @@ describe('政策利率 vs 通膨面板', () => {
   it('第五格「GDP 規模」: 名目、實質兩條線, 讀數列給年增與差距', async () => {
     FILES.gdp_nominal = series('gdp_nominal', [flat('2024-07-01', 30_000), flat('2025-07-01', 31_800)]);
     FILES.gdp_real = series('gdp_real', [flat('2024-07-01', 24_000), flat('2025-07-01', 24_480)]);
+    FILES.fed_debt = series('fed_debt', [flat('2024-07-01', 39_000_000), flat('2025-07-01', 38_160_000)]);
+    FILES.fed_debt_public = series('fed_debt_public', [flat('2025-07-01', 31_800_000)]);
     try {
       // 換版本: 序列快取以 id@version 為鍵
       render(<PolicyInflationPanel version="v-size" themeKey="auto-false-tw" />);
@@ -493,10 +495,13 @@ describe('政策利率 vs 通膨面板', () => {
       expect(chartLog.labels.at(-1)).toEqual(['31.80', '24.48']);
       const legend = (document.querySelector('.cm-legend')!.textContent ?? '').replace(/ +/g, ' ');
       expect(legend).toContain('名目 31.80 兆 (年增 +6.0%) | 實質 24.48 兆 (年增 +2.0%) | 年增差 4.0pp ≈ 物價漲幅 (25Q3)');
+      expect(legend).toContain('聯邦債務 38.16 兆 | 占GDP 120.0% (公眾持有 100.0%，25Q3底) | 高點 130.0% (24Q3)');
       expect(window.localStorage.getItem('pi-p5')).toBe('gdpsize');
     } finally {
       delete FILES.gdp_nominal;
       delete FILES.gdp_real;
+      delete FILES.fed_debt;
+      delete FILES.fed_debt_public;
     }
   });
   it('第五格「Fed資產」: 總資產 + 週變化柱, 讀數列給利率與資產的組合判讀', async () => {
