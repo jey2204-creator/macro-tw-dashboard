@@ -480,6 +480,26 @@ describe('政策利率 vs 通膨面板', () => {
       delete FILES.wti_legacy;
     }
   });
+  it('第五格「M2」: M2 年增 vs 名目 GDP 年增', async () => {
+    FILES.gdp_nominal = series('gdp_nominal', [flat('2024-07-01', 30_000), flat('2025-07-01', 31_800)]);
+    FILES.gdp_real = series('gdp_real', [flat('2024-07-01', 24_000), flat('2025-07-01', 24_480)]);
+    FILES.m2 = series('m2', [flat('2024-09-01', 20_000), flat('2025-09-01', 22_000)]);
+    try {
+      render(<PolicyInflationPanel version="v-m2" themeKey="auto-false-tw" />);
+      await waitFor(() => expect(chartLog.series.length).toBe(6));
+      fireEvent.click(screen.getByRole('button', { name: 'M2' }));
+      await waitFor(() => expect(chartLog.watermarks.at(-1)).toBe('年增率 % | 藍=M2 貨幣供給、橘=名目 GDP'));
+      expect(chartLog.series.length).toBe(6 + 6 + 2);
+      expect(chartLog.labels.at(-1)).toEqual(['10.0', '6.0']);
+      const legend = (document.querySelector('.cm-legend')!.textContent ?? '').replace(/ +/g, ' ');
+      expect(legend).toContain('M2 22.00 兆 年增 +10.0% (9月) | 名目GDP 年增 +6.0% (25Q3) | 差 +4.0pp → 錢比經濟快');
+      expect(window.localStorage.getItem('pi-p5')).toBe('m2');
+    } finally {
+      delete FILES.gdp_nominal;
+      delete FILES.gdp_real;
+      delete FILES.m2;
+    }
+  });
   it('第五格「GDP 規模」: 名目、實質兩條線, 讀數列給年增與差距', async () => {
     FILES.gdp_nominal = series('gdp_nominal', [flat('2024-07-01', 30_000), flat('2025-07-01', 31_800)]);
     FILES.gdp_real = series('gdp_real', [flat('2024-07-01', 24_000), flat('2025-07-01', 24_480)]);
