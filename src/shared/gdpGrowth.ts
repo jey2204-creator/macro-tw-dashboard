@@ -99,3 +99,26 @@ export function gdpSizes(nominal: readonly Point[], real: readonly Point[]): Gdp
     return [{ date: d, nominal: nv / 1000, real: rv / 1000, nominalYoy, realYoy, gap: nominalYoy !== null && realYoy !== null ? nominalYoy - realYoy : null }];
   });
 }
+
+export interface DebtShare {
+  /** 季度起始日 (債務為該季季底餘額) */
+  date: string;
+  /** 聯邦債務總額 (兆美元) */
+  total: number;
+  /** 總額占同季名目 GDP (%) */
+  pct: number;
+  /** 公眾持有占同季名目 GDP (%); 沒資料為 null */
+  publicPct: number | null;
+}
+
+/** 聯邦債務 (百萬美元) ÷ 同一季名目 GDP (十億美元, 年化); 只取兩者都有的季度 */
+export function debtShares(total: readonly Point[], held: readonly Point[], nominal: readonly Point[]): DebtShare[] {
+  const n = new Map(nominal);
+  const h = new Map(held);
+  return total.flatMap(([d, v]) => {
+    const g = n.get(d);
+    if (!g) return [];
+    const p = h.get(d);
+    return [{ date: d, total: v / 1_000_000, pct: v / g / 10, publicPct: p === undefined ? null : p / g / 10 }];
+  });
+}

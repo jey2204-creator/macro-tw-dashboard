@@ -63,7 +63,7 @@ import { rangeStart, type Point, type RangeKey } from '../shared/timeseries';
 import type { Bar } from '../shared/types';
 import type { ForeignChipsFile } from '../shared/foreignChips';
 import { oilReading } from '../shared/oil';
-import { GDP_CLAMP, curveText, gdpNowcast, gdpSizes, gdpYoy, nextQuarter, quarterLabel } from '../shared/gdpGrowth';
+import { GDP_CLAMP, curveText, debtShares, gdpNowcast, gdpSizes, gdpYoy, nextQuarter, quarterLabel } from '../shared/gdpGrowth';
 import { JOBS_CLAMP, avg3, jobsReading, monthLabel, nextMonth, payrollChanges } from '../shared/jobs';
 
 const RANGES: { k: RangeKey; label: string }[] = [
@@ -123,9 +123,9 @@ type IndexId = (typeof INDICES)[number]['id'];
 type IndexPick = IndexId | 'off';
 const INDEX_PICKS: readonly IndexPick[] = ['spx', 'nasdaq', 'sox', 'taiex', 'off'];
 
-const IDS = ['fed', 'fed_target_legacy', 'core_cpi', 'cpi', 'core_pce', 'pce', 'ppi', 'core_ppi', 'us2y', 'us10y', 'gdp', 'gdpnow', 'wti', 'wti_legacy', 'nfp', 'unrate', 'nrou', 'mich', 'be5y5y', 'ahe', 'fed_assets', 'gdp_nominal', 'gdp_real', 'baa10y', 'hy_oas', 'dxy', 'usdtwd', 'usdtwd_legacy', ...INDICES.map((i) => i.id)];
+const IDS = ['fed', 'fed_target_legacy', 'core_cpi', 'cpi', 'core_pce', 'pce', 'ppi', 'core_ppi', 'us2y', 'us10y', 'gdp', 'gdpnow', 'wti', 'wti_legacy', 'nfp', 'unrate', 'nrou', 'mich', 'be5y5y', 'ahe', 'fed_assets', 'gdp_nominal', 'gdp_real', 'fed_debt', 'fed_debt_public', 'baa10y', 'hy_oas', 'dxy', 'usdtwd', 'usdtwd_legacy', ...INDICES.map((i) => i.id)];
 /** FRED 的 USD/TWD（長期、乾淨）抓不到時退回 Yahoo，照常顯示（回測只剩 2004 起且較吵），不報載入失敗 */
-const OPTIONAL_IDS = new Set(['pce', 'ppi', 'core_ppi', 'usdtwd_legacy', 'nrou', 'mich', 'be5y5y', 'ahe', 'us10y', 'gdp', 'gdpnow', 'wti', 'wti_legacy', 'nfp', 'fed_assets', 'gdp_nominal', 'gdp_real']);
+const OPTIONAL_IDS = new Set(['pce', 'ppi', 'core_ppi', 'usdtwd_legacy', 'nrou', 'mich', 'be5y5y', 'ahe', 'us10y', 'gdp', 'gdpnow', 'wti', 'wti_legacy', 'nfp', 'fed_assets', 'gdp_nominal', 'gdp_real', 'fed_debt', 'fed_debt_public']);
 /** Fed 立場卡回測起點（Greenspan 上任那年；之前 Fed 以貨幣供給為操作目標） */
 const STANCE_FROM = '1987-01-01';
 const STANCE_INDEX_IDS = ['spx', 'taiex'] as const;
@@ -306,9 +306,14 @@ export function PolicyInflationPanel({ version, themeKey, foreign = null, now }:
   }, [files, bsWeeks]);
   const bsMoves = useMemo(() => fedMoves(fed), [fed]);
   // GDP 規模: 名目與實質 (兆美元, 年化)
-  const gdpSize = useMemo(() => {
+  const { gdpSize, debt, debtPeak } = useMemo(() => {
     const pts = (id: string) => (files[id]?.status === 'ready' ? files[id].data.data.map((b) => [b[0], b[4]] as Point) : []);
-    return gdpSizes(pts('gdp_nominal'), pts('gdp_real'));
+    const shares = debtShares(pts('fed_debt'), pts('fed_debt_public'), pts('gdp_nominal'));
+    return {
+      gdpSize: gdpSizes(pts('gdp_nominal'), pts('gdp_real')),
+      debt: shares,
+      debtPeak: shares.reduce<(typeof shares)[number] | null>((m, x) => (!m || x.pct > m.pct ? x : m), null),
+    };
   }, [files]);
   const sizeOn = p5 === 'gdpsize' && gdpSize.length > 0;
   const p5On = fcOn || gdpOn || sizeOn || oilOn || jobsOn || bsOn;
@@ -1025,6 +1030,7 @@ export function PolicyInflationPanel({ version, themeKey, foreign = null, now }:
       jobs: jobChg.length ? jobsReading(jobChg, unrate, date) : null,
       nowcast: nowcast && date >= nowcast.date ? nowcast : null,
       size: sizeOn ? (gdpSize.findLast((g) => g.date <= date) ?? null) : null,
+      debt: sizeOn ? (debt.findLast((x) => x.date <= date) ?? null) : null,
       bs: (() => {
         const week = bsOn ? (balanceAt([date], bsWeeks)[0] ?? null) : null;
         if (!week) return null;
@@ -1042,7 +1048,7 @@ export function PolicyInflationPanel({ version, themeKey, foreign = null, now }:
           ? { mode: 'pct' as const, base: fxLines.twd.baseDate, dxy: valueAtOrBefore(fxLines.dxy.points, date), twd: valueAtOrBefore(fxLines.twd.points, date), rate: valueAtOrBefore(twd, date) }
           : { mode: 'raw' as const, id: fxLines.id, base: fxLines.line.baseDate, value: valueAtOrBefore(fxLines.raw, date), change: valueAtOrBefore(fxLines.line.points, date) },
     };
-  }, [loaded, hoverTime, followTime, fed, coreCpi, coreLine, headLine, pceExtraOn, coreOn, corePce, us2y, us10y, gdpYoyPts, gdpSaar, nowcast, wti, oilOn, jobChg, unrate, bsOn, bsWeeks, bsMoves, bsShares, sizeOn, gdpSize, spx, equity, showSpx, extras, fxLines, twd]);
+  }, [loaded, hoverTime, followTime, fed, coreCpi, coreLine, headLine, pceExtraOn, coreOn, corePce, us2y, us10y, gdpYoyPts, gdpSaar, nowcast, wti, oilOn, jobChg, unrate, bsOn, bsWeeks, bsMoves, bsShares, sizeOn, gdpSize, debt, spx, equity, showSpx, extras, fxLines, twd]);
   const currentPhase = equity ? phaseAt(equity.segments, spx.at(-1)![0]) : null;
   // 2Y − Fed：低於 −0.25pp 市場押降息、高於 +0.25pp 押升息（約一碼）
   const spreadText = (v: number | null) =>
@@ -1102,7 +1108,7 @@ export function PolicyInflationPanel({ version, themeKey, foreign = null, now }:
         「通膨預期與薪資」卡看通膨會不會黏住：密大 1 年通膨預期是家庭問卷（跟著油價和日常物價跳，每月第二個週五公布初值）；5Y5Y 是債市押的「5 年後的 5 年」平均通膨，Fed 用它看長期預期有沒有鬆動；平均時薪年增是服務類通膨的源頭，3～3.5% 大致和 2% 通膨相容。回測：三個讀數對 Fed 下一步與股市都沒有穩定的分組差異，只用來理解 Fed 為什麼不敢降（或敢降），不計分。兩個預期都偏高才算「脫錨」，只有密大高通常是油價。
         美債 10Y（粉紅線，預設關）是長天期利率的定價錨：房貸、企業借款與股票估值都拿它折現，10Y 急升最傷高本益比的科技股；2Y 看 Fed 預期、10Y 還多了成長、通膨預期與美債供給。讀數列的 10Y−2Y 是殖利率曲線斜率：小於 0 叫倒掛，1978 年起每次美國衰退前都倒掛過，但領先 6～24 個月、2022～2024 長期倒掛也沒衰退，只當背景、不當進出場訊號；利差依規則審查不計分。
         第五格可切「GDP 成長率」，兩把尺一起看：色塊是美國實質 GDP 的季增年化（這一季比上一季成長多少，再換算成一年的速度；紅＝成長、綠＝衰退），就是新聞標題與指標表用的那個數字，反應快但很跳——單季的庫存、進出口就能差 2pp，不要對一季的數字過度反應。黑色主線（深色模式為白色）是年增率（跟去年同一季比，由季增年化連乘四季換算，和官方年增差 0.1pp 內），慢半拍但穩，看大方向。色塊高於主線＝這一季比過去一年的平均快（加速），低於主線＝放慢。兩者都畫在該季期間，但實際公布晚約一個月、之後還會修正兩次，是落後指標，只用來確認「擴張還是衰退」的大背景，不計分。2020 年單季 −28%／+35% 會把其他季度壓成一條線，所以刻度限制在 ±{GDP_CLAMP}%，超出的季度畫到窗格邊為止、真實數字看讀數列。橘色虛線段是亞特蘭大 Fed 的 GDPNow 對當季季增年化的即時估計（和色塊同一把尺；換算成年增的推估值看讀數列）；GDPNow 季初波動大、越接近公布越準。讀數列的 GDP 一律常駐顯示。
-        第五格「GDP 規模」看的是大小，不是成長: 橘線是名目 GDP (FRED GDP，用當季價格算，新聞說的「美國 GDP 33 兆」是這個)，藍線是實質 GDP (FRED GDPC1，用 2017 年物價算)，都是季調年化、兆美元。兩線在 2017 年交會，之後的距離就是物價累計漲幅；名目變陡而實質沒有，多出來的是通膨 (2021~2022 年最明顯)。規模幾乎一直往上，轉折看讀數列的年增: 名目年增 − 實質年增 ≈ 物價漲幅。算占比 (例如 Fed 資產占 GDP) 要用名目。公布晚約一個月、之後還會修正，不計分。
+        第五格「GDP 規模」看的是大小，不是成長: 橘線是名目 GDP (FRED GDP，用當季價格算，新聞說的「美國 GDP 33 兆」是這個)，藍線是實質 GDP (FRED GDPC1，用 2017 年物價算)，都是季調年化、兆美元。兩線在 2017 年交會，之後的距離就是物價累計漲幅；名目變陡而實質沒有，多出來的是通膨 (2021~2022 年最明顯)。規模幾乎一直往上，轉折看讀數列的年增: 名目年增 − 實質年增 ≈ 物價漲幅。算占比 (例如 Fed 資產占 GDP) 要用名目。聯邦債務是季底餘額 (FRED GFDEBTN；公眾持有 FYGFDPUN，包含 Fed 持有的部分)，除以同一季名目 GDP；約季度結束兩個月後才更新，所以會比每日公布的債務數字舊。占比在衰退時會因為 GDP 縮小而跳高 (2020 年第 2 季)，不是崩盤倒數，沒有回測過對股市的影響。公布晚約一個月、之後還會修正，不計分。
         第五格「油價」是 WTI 原油（美元／桶；2000-08 前接 FRED 現貨價，1986 起；2020-04-20 期貨跌到 −37 美元是真實紀錄，刻度下限固定 0、那天的線會掉出窗格）。油價先推整體 CPI（汽油、運費），約 1～3 個月反映，核心 CPI 才慢慢跟（2022 年油價衝到 120 美元、整體 CPI 9.1%，Fed 一年升息 425bp）；所以整體 CPI 和核心 CPI 拉開時先看油價。讀數列 WTI 一律常駐：年增超過 +30% 時整體 CPI 通常跟著上去、Fed 較難降息；油價急跌（2014～2015、2020）多半是需求或供給衝擊，對台股不一定是好消息。依規則審查油價觸發樣本太少，不計分。
         第五格「就業」：色塊是非農就業每月新增人數（萬人，紅＝增加、綠＝減少；美國每月第一個週五公布上個月的數字，之後兩個月還會修正），黑色主線（深色模式為白色）是近 3 個月平均（單月很吵，Fed 和指標表都看 3 個月平均），藍線是失業率（刻度獨立、不顯示軸，數值看線尾藍框與讀數列）。資料畫在所屬月份，實際公布晚約一個月。2020 年 4 月單月 −2,050 萬會把其他月份壓成一條線，所以刻度限制在 ±{JOBS_CLAMP} 萬人，超出的月份畫到窗格邊為止、真實數字看讀數列。怎麼讀：3 個月平均掉到 0 以下、失業率從低點升 0.5pp 以上（Sahm 規則）才是衰退警訊；數字強反而讓 Fed 更不急著降息。依規則審查，就業是落後指標、對加權之後 60 日沒有鑑別力，指標表的非農與失業率只判中性／偏空，這一格不另外計分。讀數列的非農／失業率一律常駐。
         第五格「Fed資產」把利率和資產負債表放在一起看: 利率是錢的價格，資產規模是錢的數量。藍線是 Fed 總資產 (FRED WALCL，週三值、週四公布)，柱是每週變化 (綠增紅減)，圓點是政策轉折 (綠=擴表、紅=縮表; 最右邊沒有字的綠點=2026-12-14 恢復準備金購債，人工維護；「全部」視圖只畫點)。擴表或縮表看 13 週變化: +{BS_BIG.toLocaleString('en-US')} 億美元以上=大幅擴表，+{BS_FLAT}~{BS_BIG.toLocaleString('en-US')} 億=溫和擴表，±{BS_FLAT} 億內=持平，減少 {BS_FLAT} 億以上=縮表。利率方向看最近一次動作，超過 6 個月沒動算「利率不動」。占 GDP 的比重是總資產 ÷ 當時已公布的最新一季名目 GDP (FRED GDP，年化)，用來跨年代比較規模: 經濟變大時，同樣的資產金額份量會變小。利率和資產合起來只說明 Fed 現在在做什麼，擴表不等於 QE，也沒有回測過對股市的影響，不計分。
@@ -1319,6 +1325,19 @@ export function PolicyInflationPanel({ version, themeKey, foreign = null, now }:
                         <span className="muted"> ≈ 物價漲幅 ({quarterLabel(legend.size.date)})</span>
                       </span>
                     </>
+                  )}
+                </div>
+              )}
+              {legend.debt && (
+                <div>
+                  聯邦債務 <b>{legend.debt.total.toFixed(2)} 兆</b> | 占GDP <b>{legend.debt.pct.toFixed(1)}%</b>
+                  <span className="muted">
+                    {' '}({legend.debt.publicPct !== null && `公眾持有 ${legend.debt.publicPct.toFixed(1)}%，`}{quarterLabel(legend.debt.date)}底)
+                  </span>
+                  {debtPeak && (
+                    <span className="muted" style={{ whiteSpace: 'nowrap' }}>
+                      {' '}| 高點 {debtPeak.pct.toFixed(1)}% ({quarterLabel(debtPeak.date)})
+                    </span>
                   )}
                 </div>
               )}

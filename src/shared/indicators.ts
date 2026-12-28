@@ -588,6 +588,21 @@ export const INDICATORS: IndicatorDef[] = [
     market: false, rule: { kind: 'info' }, weight: 0, maxAgeDays: 230, hidden: true,
     note: 'BEA 實質 GDP (季調年化, 2017 年連鎖美元, 十億): GDP 規模圖。政策利率面板用，不計分',
   },
+  // 聯邦債務: 季底餘額, 日期 = 季度起始日; 約季度結束 2 個月後更新, 所以過時門檻比 GDP 寬
+  {
+    id: 'fed_debt', name: '美國聯邦債務總額 (季底, 百萬美元)', short: '聯邦債務', category: 'macro', frequency: 'quarterly',
+    subtitle: '含政府內部持有',
+    unit: 'USD', decimals: 0, sources: [{ provider: 'fred', symbol: 'GFDEBTN' }], transform: 'none',
+    market: false, rule: { kind: 'info' }, weight: 0, maxAgeDays: 280, hidden: true,
+    note: '聯邦債務總額 (百萬美元, 季底)。政策利率面板 GDP 規模的債務占比用，不計分',
+  },
+  {
+    id: 'fed_debt_public', name: '美國聯邦債務: 公眾持有 (季底, 百萬美元)', short: '公眾持有債務', category: 'macro', frequency: 'quarterly',
+    subtitle: '要向市場借的部分，含 Fed 持有',
+    unit: 'USD', decimals: 0, sources: [{ provider: 'fred', symbol: 'FYGFDPUN' }], transform: 'none',
+    market: false, rule: { kind: 'info' }, weight: 0, maxAgeDays: 280, hidden: true,
+    note: '公眾持有的聯邦債務 (百萬美元, 季底)。政策利率面板 GDP 規模的債務占比用，不計分',
+  },
   // ── 美股 ──────────────────────────────────
   {
     id: 'spx', name: 'S&P 500', short: 'S&P500', category: 'us_equity', frequency: 'daily',
