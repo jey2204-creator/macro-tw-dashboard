@@ -1,4 +1,6 @@
 import { addDays, daysBetween } from './dates';
+import { PAUSE_DAYS, fedMoves } from './fedEquity';
+import type { Point } from './timeseries';
 import type { Bar } from './types';
 
 /**
@@ -69,3 +71,29 @@ export const BALANCE_EVENTS: readonly { date: string; label: string; ease: boole
   { date: '2025-12-12', label: '購債', ease: true },
   { date: '2026-12-14', label: '', ease: true },
 ];
+
+/** 利率方向: 最後一次同循環動作在 PAUSE_DAYS 內＝升息或降息中, 超過＝利率不動 (與 Fed 階段同一口徑) */
+export type RateDir = 'hike' | 'cut' | 'hold';
+export const RATE_DIR_TEXT: Record<RateDir, string> = { hike: '升息', cut: '降息', hold: '利率不動' };
+
+export function rateDirAt(moves: ReturnType<typeof fedMoves>, date: string): RateDir {
+  const m = moves.findLast((x) => x.trend && x.date <= date);
+  if (!m || daysBetween(m.date, date) > PAUSE_DAYS) return 'hold';
+  return m.bp > 0 ? 'hike' : 'cut';
+}
+
+/**
+ * 利率方向 × 資產負債表: 只描述 Fed 在做什麼, 不是買賣訊號。
+ * 「雙寬鬆」只給大幅擴表; 溫和擴表多半是技術性購債 (例: 2026 上半年準備金購債), 不能說成 QE
+ */
+export function policyMix(dir: RateDir, st: BalanceState): string {
+  const map: Record<RateDir, Record<BalanceState, string>> = {
+    hike: { big: '一緊一鬆', grow: '收緊為主', flat: '只有利率在收緊', shrink: '雙緊縮' },
+    cut: { big: '雙寬鬆', grow: '寬鬆，主要靠降息', flat: '只有利率在放鬆', shrink: '一鬆一緊' },
+    hold: { big: '只有擴表在放鬆', grow: '只有小幅擴表', flat: '兩邊都沒動', shrink: '只有縮表在收緊' },
+  };
+  return map[dir][st];
+}
+
+/** 畫圖用: 每週一點, 時間放在可用日 (週三 + 2 天) */
+export const balancePoints = (weeks: readonly BalanceWeek[]): Point[] => weeks.map((w) => [addDays(w.date, BS_LAG_DAYS), w.total]);
