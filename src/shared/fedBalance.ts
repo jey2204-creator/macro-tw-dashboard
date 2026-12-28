@@ -97,3 +97,29 @@ export function policyMix(dir: RateDir, st: BalanceState): string {
 
 /** 畫圖用: 每週一點, 時間放在可用日 (週三 + 2 天) */
 export const balancePoints = (weeks: readonly BalanceWeek[]): Point[] => weeks.map((w) => [addDays(w.date, BS_LAG_DAYS), w.total]);
+
+/** 季度起始日 + 120 天 ≈ 該季 GDP 初值已公布 (Q3 → 10/29) */
+export const GDP_LAG_DAYS = 120;
+
+export interface GdpShare {
+  /** 資料日 (週三) */
+  date: string;
+  /** Fed 總資產占名目 GDP (%) */
+  pct: number;
+  /** 分母: 名目 GDP (兆美元, 年化) */
+  gdp: number;
+}
+
+/** Fed 總資產 ÷ 當時已公布的最新一季名目 GDP。兩者都是當期美元, 不能用實質 GDP 當分母 */
+export function gdpShares(weeks: readonly BalanceWeek[], gdp: readonly Point[]): GdpShare[] {
+  const out: GdpShare[] = [];
+  let k = -1;
+  for (const w of weeks) {
+    const usable = addDays(w.date, BS_LAG_DAYS - GDP_LAG_DAYS);
+    while (k + 1 < gdp.length && gdp[k + 1]![0] <= usable) k++;
+    if (k < 0) continue;
+    const t = gdp[k]![1] / 1000;
+    out.push({ date: w.date, pct: (w.total / t) * 100, gdp: t });
+  }
+  return out;
+}

@@ -574,6 +574,13 @@ export const INDICATORS: IndicatorDef[] = [
     market: false, rule: { kind: 'growth', bullAt: 2, bearAt: 0 },
     weight: 0.5, maxAgeDays: 200, note: '當季 GDP 即時預估（日期為所預估的季度起始日）',
   },
+  {
+    id: 'gdp_nominal', name: '美國名目 GDP (年化, 十億美元)', short: '名目GDP', category: 'macro', frequency: 'quarterly',
+    subtitle: '用當期價格算的 GDP 規模',
+    unit: 'USD', decimals: 0, sources: [{ provider: 'fred', symbol: 'GDP' }], transform: 'none',
+    market: false, rule: { kind: 'info' }, weight: 0, maxAgeDays: 230, hidden: true,
+    note: 'BEA 名目 GDP (季調年化, 十億美元): Fed 資產占 GDP 比重的分母。政策利率面板用，不計分',
+  },
   // ── 美股 ──────────────────────────────────
   {
     id: 'spx', name: 'S&P 500', short: 'S&P500', category: 'us_equity', frequency: 'daily',

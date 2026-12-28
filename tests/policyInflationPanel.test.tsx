@@ -484,6 +484,7 @@ describe('政策利率 vs 通膨面板', () => {
     // 每週 −200 億 → 13 週 −2,600 億 (縮表); Fed 2025-10-15 剛降息 → 一鬆一緊
     const wk = (k: number) => new Date(Date.UTC(2025, 6, 2 + k * 7)).toISOString().slice(0, 10);
     FILES.fed_assets = series('fed_assets', Array.from({ length: 15 }, (_, k) => flat(wk(k), 7_000_000 - k * 20_000)));
+    FILES.gdp_nominal = series('gdp_nominal', [flat('2025-01-01', 28_000)]);
     try {
       render(<PolicyInflationPanel version="v1" themeKey="auto-false-tw" />);
       await waitFor(() => expect(chartLog.series.length).toBe(6));
@@ -494,9 +495,12 @@ describe('政策利率 vs 通膨面板', () => {
       expect(chartLog.series.length).toBe(6 + 6 + 2);
       expect(chartLog.labels.at(-1)).toEqual(['6.72']);
       expect(legend()).toContain('週 −200 億 | 13週 −2,600 億 | 降息 + 縮表 = 一鬆一緊');
+      // 6.72 ÷ 28 = 24.0%; 高點是第一週 7.00 ÷ 28 = 25.0%
+      expect(legend()).toContain('資產占GDP 24.0% (名目GDP 28.00 兆) | 高點 25.0% (2025/07)');
       expect(window.localStorage.getItem('pi-p5')).toBe('bs');
     } finally {
       delete FILES.fed_assets;
+      delete FILES.gdp_nominal;
     }
   });
   it('第五格「就業」：非農月增階梯＋3 個月均線＋失業率，讀數列常駐非農／失業率，選擇記住', async () => {
