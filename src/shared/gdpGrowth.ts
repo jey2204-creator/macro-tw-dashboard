@@ -70,3 +70,32 @@ export function gdpNowcast(saar: readonly Point[], now: readonly Point[]): GdpNo
 export function curveText(spread: number): string {
   return spread < 0 ? '倒掛' : spread < 0.5 ? '偏平' : '正斜率';
 }
+
+export interface GdpSize {
+  /** 季度起始日 */
+  date: string;
+  /** 兆美元 (年化); 實質為 2017 年物價 */
+  nominal: number;
+  real: number;
+  /** 年增 (%); 前一年同季沒資料為 null */
+  nominalYoy: number | null;
+  realYoy: number | null;
+  /** 名目年增 − 實質年增 (百分點) ≈ 物價漲幅 */
+  gap: number | null;
+}
+
+/** 名目、實質 GDP 規模 (輸入為十億美元), 只取兩者都有的季度 */
+export function gdpSizes(nominal: readonly Point[], real: readonly Point[]): GdpSize[] {
+  const n = new Map(nominal);
+  const r = new Map(real);
+  return real.flatMap(([d, rv]) => {
+    const nv = n.get(d);
+    if (nv === undefined) return [];
+    const prev = `${Number(d.slice(0, 4)) - 1}${d.slice(4)}`;
+    const n0 = n.get(prev);
+    const r0 = r.get(prev);
+    const nominalYoy = n0 ? (nv / n0 - 1) * 100 : null;
+    const realYoy = r0 ? (rv / r0 - 1) * 100 : null;
+    return [{ date: d, nominal: nv / 1000, real: rv / 1000, nominalYoy, realYoy, gap: nominalYoy !== null && realYoy !== null ? nominalYoy - realYoy : null }];
+  });
+}

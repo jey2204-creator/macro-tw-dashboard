@@ -579,7 +579,14 @@ export const INDICATORS: IndicatorDef[] = [
     subtitle: '用當期價格算的 GDP 規模',
     unit: 'USD', decimals: 0, sources: [{ provider: 'fred', symbol: 'GDP' }], transform: 'none',
     market: false, rule: { kind: 'info' }, weight: 0, maxAgeDays: 230, hidden: true,
-    note: 'BEA 名目 GDP (季調年化, 十億美元): Fed 資產占 GDP 比重的分母。政策利率面板用，不計分',
+    note: 'BEA 名目 GDP (季調年化, 十億美元): Fed 資產占 GDP 比重的分母、GDP 規模圖。政策利率面板用，不計分',
+  },
+  {
+    id: 'gdp_real', name: '美國實質 GDP 規模 (年化, 2017 年物價, 十億美元)', short: '實質GDP規模', category: 'macro', frequency: 'quarterly',
+    subtitle: '扣掉物價的 GDP 規模',
+    unit: 'USD', decimals: 0, sources: [{ provider: 'fred', symbol: 'GDPC1' }], transform: 'none',
+    market: false, rule: { kind: 'info' }, weight: 0, maxAgeDays: 230, hidden: true,
+    note: 'BEA 實質 GDP (季調年化, 2017 年連鎖美元, 十億): GDP 規模圖。政策利率面板用，不計分',
   },
   // ── 美股 ──────────────────────────────────
   {
