@@ -19,6 +19,7 @@ import { useSeriesMap } from '../hooks/useData';
 import { CHART_INTERACTION, attachTimeAxis, resetPaneStretch, resetPriceScales, TIME_AXIS } from '../lib/chartInteraction';
 import { loadPref, savePref } from '../lib/storage';
 import { cssVar } from '../lib/stressFormat';
+import { BALANCE_EVENTS, BALANCE_TEXT, balanceAt, balanceState, balanceWeeks, BS_BIG, BS_FLAT, type BalanceWeek } from '../shared/fedBalance';
 import { rangeStart, type RangeKey } from '../shared/timeseries';
 import type { Bar } from '../shared/types';
 import {
@@ -57,7 +58,10 @@ const RANGES: { k: RangeKey; label: string }[] = [
 ];
 const PANE_STRETCH = [0.55, 0.45] as const;
 const IDS = ['spx', 'vix', 'vix3m', 'rsp', 'spy', 'baa10y', 'hy_oas', 'fed_assets', 'tga', 'rrp', 'taiex'] as const;
-const MODE_SHORT: Record<RiskKey, string> = { credit: '信用', vol: '波動', breadth: '廣度', liq: '流動性' };
+/** 下方窗格：四個風險燈＋Fed 資產負債表（只看擴表／縮表，不是燈） */
+type PaneMode = RiskKey | 'fed';
+const PANE_MODES: readonly PaneMode[] = [...RISK_KEYS, 'fed'];
+const MODE_SHORT: Record<PaneMode, string> = { credit: '信用', vol: '波動', breadth: '廣度', liq: '流動性', fed: 'Fed資產' };
 
 const fin = (v: number | null | undefined): v is number => v !== null && v !== undefined && Number.isFinite(v);
 const p1 = (v: number | null | undefined) => (fin(v) ? `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}%` : '—');
@@ -155,7 +159,7 @@ export function UsRiskPanel({ version, themeKey }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const near = useNearViewport(sectionRef);
-  const [mode, setMode] = useState<RiskKey>(() => loadPref<RiskKey>('ur-mode', RISK_KEYS, 'credit'));
+  const [mode, setMode] = useState<PaneMode>(() => loadPref<PaneMode>('ur-mode', PANE_MODES, 'credit'));
   const [range, setRange] = useState<RangeKey>(() => loadPref<RangeKey>('ur-range', ['3M', '6M', '1Y', '5Y', 'ALL'], '1Y'));
   const [resetKey, setResetKey] = useState(0);
   const [hoverTime, setHoverTime] = useState<string | null>(null);
@@ -183,8 +187,13 @@ export function UsRiskPanel({ version, themeKey }: Props) {
     });
   }, [settled, files]);
   const rows = a?.rows;
+  const balance = useMemo(() => {
+    const f = files['fed_assets'];
+    if (!rows || f?.status !== 'ready') return null;
+    return balanceAt(rows.map((r) => r.date), balanceWeeks(f.data.data));
+  }, [rows, files]);
 
-  const pickMode = (k: RiskKey) => {
+  const pickMode = (k: PaneMode) => {
     setMode(k);
     savePref('ur-mode', k);
   };
@@ -229,7 +238,14 @@ export function UsRiskPanel({ version, themeKey }: Props) {
     const spxS = chart.addSeries(LineSeries, { color: cssVar('--text-1'), lineWidth: 2, priceFormat: f0, lastValueVisible: true, priceLineVisible: false }, 0);
     spxS.setData(rows.map((r) => ({ time: r.date as Time, value: r.spx })));
     spxS.priceScale().applyOptions(tight);
-    const markers: SeriesMarker<Time>[] = episodeStarts(rows, mode).map((d) => ({ time: d as Time, position: 'aboveBar', shape: 'circle', color: red, size: 0.6 }));
+    const markers: SeriesMarker<Time>[] =
+      mode === 'fed'
+        ? BALANCE_EVENTS.flatMap((e): SeriesMarker<Time>[] => {
+            // 遇休市日順延到下一個交易日
+            const at = rows.find((r) => r.date >= e.date);
+            return at ? [{ time: at.date as Time, position: 'aboveBar', shape: 'circle', color: e.ease ? green : red, size: 0.6, text: e.label }] : [];
+          })
+        : episodeStarts(rows, mode).map((d) => ({ time: d as Time, position: 'aboveBar', shape: 'circle', color: red, size: 0.6 }));
     if (markers.length) createSeriesMarkers(spxS, markers);
 
     const dash = (s: ReturnType<typeof chart.addSeries>, price: number, title: string, color = red) =>
@@ -296,6 +312,25 @@ export function UsRiskPanel({ version, themeKey }: Props) {
       s.setData(pts((r) => r.breadth));
       s.priceScale().applyOptions(tight);
       lower = 'RSP ÷ SPY × 100｜往下＝漲勢集中在權值股';
+    } else if (mode === 'fed') {
+      const h = chart.addSeries(HistogramSeries, { priceFormat: f0, priceScaleId: 'left', priceLineVisible: false, lastValueVisible: false }, 1);
+      // 每週一根：畫在這筆週資料開始可用的第一個交易日
+      let prev: string | null = null;
+      h.setData(
+        rows.flatMap((r, i) => {
+          const b = balance?.[i];
+          if (!b || !fin(b.chg1w) || b.date === prev) return [];
+          prev = b.date;
+          return [{ time: r.date as Time, value: b.chg1w, color: b.chg1w >= 0 ? green : red }];
+        }),
+      );
+      chart.priceScale('left', 1).applyOptions({ scaleMargins: { top: 0.6, bottom: 0 } });
+      // 下緣留給柱狀圖，刻度會延伸到負值；資產沒有負的，不顯示
+      const f2pos = { type: 'custom' as const, minMove: 0.01, formatter: (v: number) => (v < 0 ? '' : v.toFixed(2)) };
+      const s = chart.addSeries(LineSeries, { color: accent, lineWidth: 2, priceFormat: f2pos, lastValueVisible: true, priceLineVisible: false }, 1);
+      s.setData(rows.flatMap((r, i) => (balance?.[i] ? [{ time: r.date as Time, value: balance[i]!.total }] : [])));
+      s.priceScale().applyOptions({ scaleMargins: { top: 0.12, bottom: 0.42 } });
+      lower = 'Fed 總資產（兆美元）｜柱＝週變化，綠增紅減';
     } else {
       const h = chart.addSeries(HistogramSeries, { priceFormat: f0, priceScaleId: 'left', priceLineVisible: false, lastValueVisible: false }, 1);
       // 每週一根：畫在這筆週資料開始可用的第一個交易日
@@ -318,7 +353,7 @@ export function UsRiskPanel({ version, themeKey }: Props) {
       const pane = chart.panes()[paneIndex];
       if (pane) createTextWatermark(pane, { horzAlign: 'left', vertAlign: 'top', lines: [{ text, color: textColor, fontSize: 12, fontFamily, fontStyle: '' }] });
     };
-    wm(0, `S&P 500｜● ${RISK_LABEL[mode]}每波亮燈首日`);
+    wm(0, mode === 'fed' ? 'S&P 500｜● 綠＝擴表政策、紅＝縮表' : `S&P 500｜● ${RISK_LABEL[mode]}每波亮燈首日`);
     wm(1, lower);
 
     const handler = (param: MouseEventParams<Time>) => setHoverTime(typeof param.time === 'string' ? param.time : null);
@@ -331,7 +366,7 @@ export function UsRiskPanel({ version, themeKey }: Props) {
       chart.remove();
       chartRef.current = null;
     };
-  }, [rows, mode, themeKey]);
+  }, [rows, balance, mode, themeKey]);
 
   useEffect(() => {
     const chart = chartRef.current;
@@ -350,11 +385,12 @@ export function UsRiskPanel({ version, themeKey }: Props) {
   }, [chartGen, range, resetKey, rows]);
 
   // 圖例：十字線所在日期（沒有時顯示最新）
-  const legendRow = useMemo(() => {
-    if (!rows || rows.length === 0) return null;
-    if (!hoverTime) return rows.at(-1)!;
-    return rows.findLast((r) => r.date <= hoverTime) ?? rows[0]!;
+  const legendIdx = useMemo(() => {
+    if (!rows || rows.length === 0) return -1;
+    if (!hoverTime) return rows.length - 1;
+    return Math.max(0, rows.findLastIndex((r) => r.date <= hoverTime));
   }, [rows, hoverTime]);
+  const legendRow = rows?.[legendIdx] ?? null;
 
   const failed = IDS.flatMap((id) => (files[id]?.status === 'error' ? [id] : []));
   const v = a?.verdict;
@@ -402,13 +438,17 @@ export function UsRiskPanel({ version, themeKey }: Props) {
             {HY_WARN}%／+{HY_WIDEN_20D}pp）；信用利差隔天才公布，用前一個交易日的值；Fed 週三的資料週四公布，延後 2 天才算可用。圖上的 ● 是回測口徑每一波亮燈的第一天。
           </p>
           <p>
+            「Fed資產」不是風險燈，只看 Fed 在擴表還是縮表：總資產 13 週變化 ≥ +{BS_BIG.toLocaleString('en-US')} 億美元＝大幅擴表、+{BS_FLAT}～{BS_BIG.toLocaleString('en-US')} 億＝溫和擴表、±{BS_FLAT}{' '}
+            億內＝大致持平、≤ −{BS_FLAT} 億＝縮表（門檻是對照歷次 QE 的速度訂的，沒有做報酬回測）。單週柱狀圖會被月底、年底干擾，不要單看一根。擴表不等於 QE：2019 下半年買短債、2023 年 3 月銀行緊急貸款、2025 年 12 月起的準備金購債都會讓總資產變大，但目的不是壓低長期利率，要對照 FOMC 聲明。圖上的點是政策轉折（QE4＝2020-03 無上限 QE；購債＝2025-12-12 開始準備金購債；最右邊沒有字的綠點＝2026-12-14 停了約四個月後恢復），人工維護。
+          </p>
+          <p>
             資料：FRED（高收益債利差 BAMLH0A0HYM2、BAA10Y、WALCL、WDTGAL、RRPONTSYD）、Yahoo（^VIX、^VIX3M、RSP、SPY、^GSPC）。VIX3M 自 2007-12 起，所以回測從 2008 年開始，包含金融海嘯。參考、不計分。
           </p>
         </div>
       </PanelNote>
 
       <div className="seg" role="group" aria-label="下方窗格">
-        {RISK_KEYS.map((k) => (
+        {PANE_MODES.map((k) => (
           <button key={k} type="button" aria-pressed={mode === k} onClick={() => pickMode(k)}>
             {MODE_SHORT[k]}
           </button>
@@ -439,7 +479,7 @@ export function UsRiskPanel({ version, themeKey }: Props) {
                 <span className="muted">{legendRow.date}</span> S&P 500 <b>{Math.round(legendRow.spx).toLocaleString('en-US')}</b>
               </div>
               <div className="muted">
-                <LegendDetail row={legendRow} mode={mode} />
+                {mode === 'fed' ? <BalanceDetail week={balance?.[legendIdx] ?? null} /> : <LegendDetail row={legendRow} mode={mode} />}
               </div>
             </div>
             <div ref={hostRef} className="chart-host ur-host" />
@@ -448,6 +488,26 @@ export function UsRiskPanel({ version, themeKey }: Props) {
         </>
       )}
     </section>
+  );
+}
+
+function BalanceDetail({ week }: { week: BalanceWeek | null }) {
+  if (!week) return <>Fed 總資產 —</>;
+  const st = balanceState(week.chg13w);
+  const yi = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.round(Math.abs(v)).toLocaleString('en-US')} 億`;
+  return (
+    <>
+      Fed 總資產 {week.total.toFixed(2)} 兆美元（{md(week.date)}）{fin(week.chg1w) && <>｜週 {yi(week.chg1w)}</>}
+      {fin(week.chg13w) && <>｜13 週 {yi(week.chg13w)}</>}
+      {st && (
+        <>
+          {' '}
+          <span style={{ whiteSpace: 'nowrap' }}>
+            → <b>{BALANCE_TEXT[st]}</b>
+          </span>
+        </>
+      )}
+    </>
   );
 }
 

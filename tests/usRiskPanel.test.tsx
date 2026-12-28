@@ -135,6 +135,27 @@ describe('美股風險溫度面板', () => {
     await waitFor(() => expect(chartLog.series.some((s) => s.type === 'Histogram')).toBe(true));
   });
 
+  it('Fed資產：顯示總資產與 13 週判讀，不影響燈數', async () => {
+    // 每週 +200 億美元 → 13 週 +2,600 億
+    stub({ ...FILES, fed_assets: series('fed_assets', weeks((k) => 6_000_000 + k * 20_000)) });
+    render(<UsRiskPanel version="v3" themeKey="auto-false-tw" />);
+    await waitFor(() => expect(chartLog.watermarks.length).toBe(2));
+    chartLog.series = [];
+    fireEvent.click(screen.getByRole('button', { name: 'Fed資產' }));
+    await waitFor(() => expect(chartLog.watermarks.at(-1)).toContain('Fed 總資產'));
+    expect(chartLog.series).toEqual([
+      { pane: 0, type: 'Line' },
+      { pane: 1, type: 'Histogram' },
+      { pane: 1, type: 'Line' },
+    ]);
+    const legend = document.querySelector('.cm-legend')!.textContent!;
+    expect(legend).toContain('週 +200 億');
+    expect(legend).toContain('13 週 +2,600 億');
+    expect(legend).toContain('大幅擴表');
+    expect(window.localStorage.getItem('ur-mode')).toBe('fed');
+    expect(screen.getByLabelText('風險燈號').querySelectorAll('li').length).toBe(4);
+  });
+
   it('缺資料的燈顯示資料不足，其他照常', async () => {
     const rest = Object.fromEntries(Object.entries(FILES).filter(([id]) => id !== 'vix3m' && id !== 'rsp'));
     stub(rest);
