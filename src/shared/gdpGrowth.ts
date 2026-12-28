@@ -122,3 +122,25 @@ export function debtShares(total: readonly Point[], held: readonly Point[], nomi
     return [{ date: d, total: v / 1_000_000, pct: v / g / 10, publicPct: p === undefined ? null : p / g / 10 }];
   });
 }
+
+export interface MoneyGrowth {
+  /** 月份起始日 */
+  date: string;
+  /** M2 (兆美元) */
+  m2: number;
+  /** M2 年增 (%) */
+  yoy: number;
+}
+
+/** M2 (月, 十億美元) → 年增; 前一年同月沒資料就跳過 */
+export function moneyGrowth(m2: readonly Point[]): MoneyGrowth[] {
+  const byDate = new Map(m2);
+  return m2.flatMap(([d, v]) => {
+    const p = byDate.get(`${Number(d.slice(0, 4)) - 1}${d.slice(4)}`);
+    return p ? [{ date: d, m2: v / 1000, yoy: (v / p - 1) * 100 }] : [];
+  });
+}
+
+/** M2 年增 − 名目 GDP 年增在 ±2 個百分點內＝大致同步 (粗略門檻, 沒有回測) */
+export const MONEY_GAP = 2;
+export const moneyGapText = (gap: number): string => (gap >= MONEY_GAP ? '錢比經濟快' : gap <= -MONEY_GAP ? '錢比經濟慢' : '大致同步');

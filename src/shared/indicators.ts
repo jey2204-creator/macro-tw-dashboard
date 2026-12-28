@@ -588,6 +588,13 @@ export const INDICATORS: IndicatorDef[] = [
     market: false, rule: { kind: 'info' }, weight: 0, maxAgeDays: 230, hidden: true,
     note: 'BEA 實質 GDP (季調年化, 2017 年連鎖美元, 十億): GDP 規模圖。政策利率面板用，不計分',
   },
+  {
+    id: 'm2', name: '美國 M2 貨幣供給 (季調, 十億美元)', short: 'M2', category: 'macro', frequency: 'monthly',
+    subtitle: '現金＋存款＋零售貨幣基金',
+    unit: 'USD', decimals: 0, sources: [{ provider: 'fred', symbol: 'M2SL' }], transform: 'none',
+    market: false, rule: { kind: 'info' }, weight: 0, maxAgeDays: 100, hidden: true,
+    note: 'Fed H.6 的 M2 (季調, 十億美元, 每月第 4 週公布上個月)。政策利率面板 M2 vs 名目 GDP 年增用，不計分',
+  },
   // 聯邦債務: 季底餘額, 日期 = 季度起始日; 約季度結束 2 個月後更新, 所以過時門檻比 GDP 寬
   {
     id: 'fed_debt', name: '美國聯邦債務總額 (季底, 百萬美元)', short: '聯邦債務', category: 'macro', frequency: 'quarterly',
