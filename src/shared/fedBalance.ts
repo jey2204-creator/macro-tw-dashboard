@@ -58,14 +58,14 @@ export function balanceState(chg13w: number | null): BalanceState | null {
   return chg13w <= -BS_FLAT ? 'shrink' : 'flat';
 }
 
-/** 政策轉折（人工維護；宣布日或生效日） */
+/** 政策轉折（人工維護；宣布日或生效日）。label 空字串＝只畫點，避免和前一個標籤疊在一起 */
 export const BALANCE_EVENTS: readonly { date: string; label: string; ease: boolean }[] = [
   { date: '2008-11-25', label: 'QE1', ease: true },
   { date: '2010-11-03', label: 'QE2', ease: true },
   { date: '2012-09-13', label: 'QE3', ease: true },
   { date: '2017-10-02', label: 'QT1', ease: false },
-  { date: '2020-03-23', label: '無上限QE', ease: true },
+  { date: '2020-03-23', label: 'QE4', ease: true },
   { date: '2022-06-01', label: 'QT2', ease: false },
-  { date: '2025-12-12', label: '準備金購債', ease: true },
-  { date: '2026-12-14', label: '恢復購債', ease: true },
+  { date: '2025-12-12', label: '購債', ease: true },
+  { date: '2026-12-14', label: '', ease: true },
 ];
