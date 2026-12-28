@@ -496,7 +496,7 @@ describe('政策利率 vs 通膨面板', () => {
       expect(chartLog.labels.at(-1)).toEqual(['6.72']);
       expect(legend()).toContain('週 −200 億 | 13週 −2,600 億 | 降息 + 縮表 = 一鬆一緊');
       // 6.72 ÷ 28 = 24.0%; 高點是第一週 7.00 ÷ 28 = 25.0%
-      expect(legend()).toContain('Fed資產占GDP 24.0% (名目GDP 28.00 兆) | 歷史高點 25.0% (2025/07)');
+      expect(legend()).toContain('資產占GDP 24.0% (名目GDP 28.00 兆) | 高點 25.0% (2025/07)');
       expect(window.localStorage.getItem('pi-p5')).toBe('bs');
     } finally {
       delete FILES.fed_assets;

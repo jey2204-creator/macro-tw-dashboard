@@ -1284,11 +1284,11 @@ export function PolicyInflationPanel({ version, themeKey, foreign = null, now }:
               )}
               {legend.bs?.share && (
                 <div>
-                  Fed資產占GDP <b>{legend.bs.share.pct.toFixed(1)}%</b>
+                  資產占GDP <b>{legend.bs.share.pct.toFixed(1)}%</b>
                   <span className="muted"> (名目GDP {legend.bs.share.gdp.toFixed(2)} 兆)</span>
                   {legend.bs.peak && (
                     <span className="muted">
-                      {' '}| 歷史高點 {legend.bs.peak.pct.toFixed(1)}% ({legend.bs.peak.date.slice(0, 7).replace('-', '/')})
+                      {' '}| 高點 {legend.bs.peak.pct.toFixed(1)}% ({legend.bs.peak.date.slice(0, 7).replace('-', '/')})
                     </span>
                   )}
                 </div>
