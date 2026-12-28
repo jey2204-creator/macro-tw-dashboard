@@ -9,6 +9,7 @@ import {
   LineType,
   PriceScaleMode,
   createChart,
+  createSeriesMarkers,
   createTextWatermark,
   type IChartApi,
   type MouseEventParams,
@@ -40,6 +41,7 @@ import {
 import { assessCuts, readingsAt, verdictStats } from '../shared/cutRegime';
 import { stanceAt, stanceBaseline, stanceSamples, stanceStats } from '../shared/fedStance';
 import { expAt, expBaselines, expSamples, expStats } from '../shared/inflExpect';
+import { BALANCE_EVENTS, BALANCE_TEXT, BS_BIG, BS_FLAT, RATE_DIR_TEXT, balanceAt, balancePoints, balanceState, balanceWeeks, policyMix, rateDirAt } from '../shared/fedBalance';
 import { baseDateLabel } from '../lib/breadthPct';
 import { CRASH_PCT, FX_GROUP_TEXT, FX_LOOKBACK_MONTHS, fxPctLine, fxSamples, fxStats, hikeCycles, spliceCloses, spliceUsdTwd, type FxStat } from '../shared/fedFx';
 import { daysBetween } from '../shared/dates';
@@ -121,9 +123,9 @@ type IndexId = (typeof INDICES)[number]['id'];
 type IndexPick = IndexId | 'off';
 const INDEX_PICKS: readonly IndexPick[] = ['spx', 'nasdaq', 'sox', 'taiex', 'off'];
 
-const IDS = ['fed', 'fed_target_legacy', 'core_cpi', 'cpi', 'core_pce', 'pce', 'ppi', 'core_ppi', 'us2y', 'us10y', 'gdp', 'gdpnow', 'wti', 'wti_legacy', 'nfp', 'unrate', 'nrou', 'mich', 'be5y5y', 'ahe', 'baa10y', 'hy_oas', 'dxy', 'usdtwd', 'usdtwd_legacy', ...INDICES.map((i) => i.id)];
+const IDS = ['fed', 'fed_target_legacy', 'core_cpi', 'cpi', 'core_pce', 'pce', 'ppi', 'core_ppi', 'us2y', 'us10y', 'gdp', 'gdpnow', 'wti', 'wti_legacy', 'nfp', 'unrate', 'nrou', 'mich', 'be5y5y', 'ahe', 'fed_assets', 'baa10y', 'hy_oas', 'dxy', 'usdtwd', 'usdtwd_legacy', ...INDICES.map((i) => i.id)];
 /** FRED 的 USD/TWD（長期、乾淨）抓不到時退回 Yahoo，照常顯示（回測只剩 2004 起且較吵），不報載入失敗 */
-const OPTIONAL_IDS = new Set(['pce', 'ppi', 'core_ppi', 'usdtwd_legacy', 'nrou', 'mich', 'be5y5y', 'ahe', 'us10y', 'gdp', 'gdpnow', 'wti', 'wti_legacy', 'nfp']);
+const OPTIONAL_IDS = new Set(['pce', 'ppi', 'core_ppi', 'usdtwd_legacy', 'nrou', 'mich', 'be5y5y', 'ahe', 'us10y', 'gdp', 'gdpnow', 'wti', 'wti_legacy', 'nfp', 'fed_assets']);
 /** Fed 立場卡回測起點（Greenspan 上任那年；之前 Fed 以貨幣供給為操作目標） */
 const STANCE_FROM = '1987-01-01';
 const STANCE_INDEX_IDS = ['spx', 'taiex'] as const;
@@ -179,9 +181,9 @@ interface Props {
   now?: Date;
 }
 
-/** 第五格一次一個：美國 GDP 成長率／就業（非農＋失業率）／油價／外資買賣超／關 */
-type P5 = 'fc' | 'gdp' | 'jobs' | 'oil' | 'off';
-const P5_PICKS: readonly P5[] = ['gdp', 'jobs', 'oil', 'fc', 'off'];
+/** 第五格一次一個：美國 GDP 成長率／就業（非農＋失業率）／油價／Fed 資產負債表／外資買賣超／關 */
+type P5 = 'fc' | 'gdp' | 'jobs' | 'oil' | 'bs' | 'off';
+const P5_PICKS: readonly P5[] = ['gdp', 'jobs', 'oil', 'bs', 'fc', 'off'];
 /** 第五格「就業」：3 個月均線、失業率線的顏色 */
 const JOBS_AVG_COLOR = '--text-1';
 const GDP_YOY_COLOR = '--text-1';
@@ -189,6 +191,8 @@ const GDP_PANE_TITLE = '實質GDP %｜塊＝季增年化、線＝年增、橘＝
 const JOBS_UR_COLOR = '--accent';
 const wan = (v: number | null | undefined) => (v === null || v === undefined || !Number.isFinite(v) ? '—' : `${v > 0 ? '+' : ''}${v.toFixed(1)}`);
 const OIL_COLOR = '--ma5';
+const BS_COLOR = '--accent';
+const yiText = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.round(Math.abs(v)).toLocaleString('en-US')} 億`;
 /** 第五格在整張圖裡占的比例；開啟時圖表同步加高，其他格維持原本高度 */
 const FC_SHARE = 0.2;
 const withFc = (base: readonly number[], on: boolean) => (on ? [...base.map((x) => x * (1 - FC_SHARE)), FC_SHARE] : base);
@@ -286,7 +290,13 @@ export function PolicyInflationPanel({ version, themeKey, foreign = null, now }:
   const oilOn = p5 === 'oil' && wti.length > 0;
   const jobAvg = useMemo(() => avg3(jobChg), [jobChg]);
   const jobsOn = p5 === 'jobs' && jobChg.length > 0;
-  const p5On = fcOn || gdpOn || oilOn || jobsOn;
+  // Fed 資產負債表 (WALCL): 計算與「美股風險溫度」的 Fed資產 同一套
+  const bsWeeks = useMemo(() => (files['fed_assets']?.status === 'ready' ? balanceWeeks(files['fed_assets'].data.data) : []), [files]);
+  const bsOn = p5 === 'bs' && bsWeeks.length > 0;
+  // 「全部」從 1982 年起, 八個標籤會疊在一起 → 只畫點
+  const bsLabels = range !== 'ALL';
+  const bsMoves = useMemo(() => fedMoves(fed), [fed]);
+  const p5On = fcOn || gdpOn || oilOn || jobsOn || bsOn;
   // Fed 階段 vs 四個指數：階段區段、各段漲跌、循環第一次動作之後的表現（每個指數各算一份，表格並排）
   const equities = useMemo(() => {
     if (!fed.length) return null;
@@ -799,6 +809,45 @@ export function PolicyInflationPanel({ version, themeKey, foreign = null, now }:
       endLabels(oS, [{ price: last[1], text: fmt(last[1]), color, endTime: last[0] as Time, at: follower(wti, fmt) }]);
       chart.priceScale('right', fcPane).applyOptions({ mode: PriceScaleMode.Normal, scaleMargins: { top: 0.22, bottom: 0.08 } });
     }
+    // 或: Fed 總資產 (兆美元) ＋ 週變化柱 (獨立刻度貼底) ＋ 政策轉折點
+    if (bsOn) {
+      const color = cssVar(BS_COLOR);
+      const green = cssVar('--lamp-green');
+      const red = cssVar('--lamp-red');
+      const pts = balancePoints(bsWeeks);
+      const h = chart.addSeries(HistogramSeries, { priceFormat: { type: 'price', precision: 0, minMove: 1 }, priceScaleId: 'pi-bs-chg', priceLineVisible: false, lastValueVisible: false }, fcPane);
+      h.setData(bsWeeks.flatMap((w, i) => (w.chg1w === null ? [] : [{ time: pts[i]![0] as Time, value: w.chg1w, color: w.chg1w >= 0 ? green : red }])));
+      // 短區間只差 0.03 兆, 自動刻度會放大成陡升 → 至少涵蓋 0.2 兆
+      const minSpan: AutoscaleInfoProvider = (original) => {
+        const r = original();
+        if (!r?.priceRange) return r;
+        const { minValue, maxValue } = r.priceRange;
+        if (maxValue - minValue >= 0.2) return r;
+        const mid = (minValue + maxValue) / 2;
+        return { ...r, priceRange: { minValue: mid - 0.1, maxValue: mid + 0.1 } };
+      };
+      // 下緣留給柱狀圖, 刻度會延伸到負值; 資產沒有負的, 不顯示
+      const s = chart.addSeries(
+        LineSeries,
+        { color, lineWidth: 2, priceFormat: { type: 'custom', minMove: 0.01, formatter: (v: number) => (v < 0 ? '' : v.toFixed(2)) }, lastValueVisible: false, priceLineVisible: false, autoscaleInfoProvider: minSpan },
+        fcPane,
+      );
+      s.setData(toData(pts));
+      createSeriesMarkers(
+        s,
+        BALANCE_EVENTS.flatMap((e) => {
+          const at = pts.find((p) => p[0] >= e.date);
+          return at ? [{ time: at[0] as Time, position: 'aboveBar' as const, shape: 'circle' as const, color: e.ease ? green : red, size: 0.5, text: bsLabels ? e.label : '' }] : [];
+        }),
+        // 圓點不參與縮放, 否則這一格會被撐開、線壓成一條
+        { autoScale: false },
+      );
+      const last = pts.at(-1)!;
+      const fmt = (v: number) => v.toFixed(2);
+      endLabels(s, [{ price: last[1], text: fmt(last[1]), color, endTime: last[0] as Time, at: follower(pts, fmt) }]);
+      chart.priceScale('right', fcPane).applyOptions({ mode: PriceScaleMode.Normal, scaleMargins: { top: 0.32, bottom: 0.26 } });
+      chart.priceScale('pi-bs-chg', fcPane).applyOptions({ visible: false, scaleMargins: { top: 0.76, bottom: 0 } });
+    }
     if (gdpOn) chart.priceScale('right', fcPane).applyOptions({ mode: PriceScaleMode.Normal, scaleMargins: { top: 0.22, bottom: 0.08 } });
     if (jobsOn) {
       chart.priceScale('right', fcPane).applyOptions({ mode: PriceScaleMode.Normal, scaleMargins: { top: 0.22, bottom: 0.08 } });
@@ -823,6 +872,7 @@ export function PolicyInflationPanel({ version, themeKey, foreign = null, now }:
     if (fcOn) wm(fcPane, '外資買賣超（上市，億）｜柱＝單日、粗線＝20日累計');
     if (gdpOn) wm(fcPane, GDP_PANE_TITLE);
     if (oilOn) wm(fcPane, 'WTI 原油（美元／桶）');
+    if (bsOn) wm(fcPane, 'Fed 總資產 (兆美元) | 柱=週變化，綠增紅減');
     if (jobsOn) wm(fcPane, '非農月增（萬人）｜主線＝3月均、藍線＝失業率');
 
     const handler = (param: MouseEventParams<Time>) => setHoverTime(typeof param.time === 'string' ? param.time : null);
@@ -836,7 +886,7 @@ export function PolicyInflationPanel({ version, themeKey, foreign = null, now }:
       chart.remove();
       chartRef.current = null;
     };
-  }, [loaded, fed, coreCpi, coreLine, headLine, pceExtraOn, corePce, us2y, us10y, spx, equity, showSpx, indexLabel, realLine, extras, coreOn, fxLines, fcOn, fcRows, gdpOn, gdpSaar, gdpYoyPts, nowcast, oilOn, wti, jobsOn, jobChg, jobAvg, unrate, themeKey]);
+  }, [loaded, fed, coreCpi, coreLine, headLine, pceExtraOn, corePce, us2y, us10y, spx, equity, showSpx, indexLabel, realLine, extras, coreOn, fxLines, fcOn, fcRows, gdpOn, gdpSaar, gdpYoyPts, nowcast, oilOn, wti, jobsOn, jobChg, jobAvg, unrate, bsOn, bsWeeks, bsLabels, themeKey]);
 
   useEffect(() => {
     const chart = chartRef.current;
@@ -937,6 +987,13 @@ export function PolicyInflationPanel({ version, themeKey, foreign = null, now }:
       oil: wti.length ? oilReading(wti, date) : null,
       jobs: jobChg.length ? jobsReading(jobChg, unrate, date) : null,
       nowcast: nowcast && date >= nowcast.date ? nowcast : null,
+      bs: (() => {
+        const week = bsOn ? (balanceAt([date], bsWeeks)[0] ?? null) : null;
+        if (!week) return null;
+        const state = balanceState(week.chg13w);
+        const dir = rateDirAt(bsMoves, date);
+        return { week, state, dir, mix: state ? policyMix(dir, state) : null };
+      })(),
       spx: spxV,
       phase,
       move,
@@ -947,7 +1004,7 @@ export function PolicyInflationPanel({ version, themeKey, foreign = null, now }:
           ? { mode: 'pct' as const, base: fxLines.twd.baseDate, dxy: valueAtOrBefore(fxLines.dxy.points, date), twd: valueAtOrBefore(fxLines.twd.points, date), rate: valueAtOrBefore(twd, date) }
           : { mode: 'raw' as const, id: fxLines.id, base: fxLines.line.baseDate, value: valueAtOrBefore(fxLines.raw, date), change: valueAtOrBefore(fxLines.line.points, date) },
     };
-  }, [loaded, hoverTime, followTime, fed, coreCpi, coreLine, headLine, pceExtraOn, coreOn, corePce, us2y, us10y, gdpYoyPts, gdpSaar, nowcast, wti, oilOn, jobChg, unrate, spx, equity, showSpx, extras, fxLines, twd]);
+  }, [loaded, hoverTime, followTime, fed, coreCpi, coreLine, headLine, pceExtraOn, coreOn, corePce, us2y, us10y, gdpYoyPts, gdpSaar, nowcast, wti, oilOn, jobChg, unrate, bsOn, bsWeeks, bsMoves, spx, equity, showSpx, extras, fxLines, twd]);
   const currentPhase = equity ? phaseAt(equity.segments, spx.at(-1)![0]) : null;
   // 2Y − Fed：低於 −0.25pp 市場押降息、高於 +0.25pp 押升息（約一碼）
   const spreadText = (v: number | null) =>
@@ -1009,6 +1066,7 @@ export function PolicyInflationPanel({ version, themeKey, foreign = null, now }:
         第五格可切「GDP 成長率」，兩把尺一起看：色塊是美國實質 GDP 的季增年化（這一季比上一季成長多少，再換算成一年的速度；紅＝成長、綠＝衰退），就是新聞標題與指標表用的那個數字，反應快但很跳——單季的庫存、進出口就能差 2pp，不要對一季的數字過度反應。黑色主線（深色模式為白色）是年增率（跟去年同一季比，由季增年化連乘四季換算，和官方年增差 0.1pp 內），慢半拍但穩，看大方向。色塊高於主線＝這一季比過去一年的平均快（加速），低於主線＝放慢。兩者都畫在該季期間，但實際公布晚約一個月、之後還會修正兩次，是落後指標，只用來確認「擴張還是衰退」的大背景，不計分。2020 年單季 −28%／+35% 會把其他季度壓成一條線，所以刻度限制在 ±{GDP_CLAMP}%，超出的季度畫到窗格邊為止、真實數字看讀數列。橘色虛線段是亞特蘭大 Fed 的 GDPNow 對當季季增年化的即時估計（和色塊同一把尺；換算成年增的推估值看讀數列）；GDPNow 季初波動大、越接近公布越準。讀數列的 GDP 一律常駐顯示。
         第五格「油價」是 WTI 原油（美元／桶；2000-08 前接 FRED 現貨價，1986 起；2020-04-20 期貨跌到 −37 美元是真實紀錄，刻度下限固定 0、那天的線會掉出窗格）。油價先推整體 CPI（汽油、運費），約 1～3 個月反映，核心 CPI 才慢慢跟（2022 年油價衝到 120 美元、整體 CPI 9.1%，Fed 一年升息 425bp）；所以整體 CPI 和核心 CPI 拉開時先看油價。讀數列 WTI 一律常駐：年增超過 +30% 時整體 CPI 通常跟著上去、Fed 較難降息；油價急跌（2014～2015、2020）多半是需求或供給衝擊，對台股不一定是好消息。依規則審查油價觸發樣本太少，不計分。
         第五格「就業」：色塊是非農就業每月新增人數（萬人，紅＝增加、綠＝減少；美國每月第一個週五公布上個月的數字，之後兩個月還會修正），黑色主線（深色模式為白色）是近 3 個月平均（單月很吵，Fed 和指標表都看 3 個月平均），藍線是失業率（刻度獨立、不顯示軸，數值看線尾藍框與讀數列）。資料畫在所屬月份，實際公布晚約一個月。2020 年 4 月單月 −2,050 萬會把其他月份壓成一條線，所以刻度限制在 ±{JOBS_CLAMP} 萬人，超出的月份畫到窗格邊為止、真實數字看讀數列。怎麼讀：3 個月平均掉到 0 以下、失業率從低點升 0.5pp 以上（Sahm 規則）才是衰退警訊；數字強反而讓 Fed 更不急著降息。依規則審查，就業是落後指標、對加權之後 60 日沒有鑑別力，指標表的非農與失業率只判中性／偏空，這一格不另外計分。讀數列的非農／失業率一律常駐。
+        第五格「Fed資產」把利率和資產負債表放在一起看: 利率是錢的價格，資產規模是錢的數量。藍線是 Fed 總資產 (FRED WALCL，週三值、週四公布)，柱是每週變化 (綠增紅減)，圓點是政策轉折 (綠=擴表、紅=縮表; 最右邊沒有字的綠點=2026-12-14 恢復準備金購債，人工維護；「全部」視圖只畫點)。擴表或縮表看 13 週變化: +{BS_BIG.toLocaleString('en-US')} 億美元以上=大幅擴表，+{BS_FLAT}~{BS_BIG.toLocaleString('en-US')} 億=溫和擴表，±{BS_FLAT} 億內=持平，減少 {BS_FLAT} 億以上=縮表。利率方向看最近一次動作，超過 6 個月沒動算「利率不動」。兩者合起來只說明 Fed 現在在做什麼，擴表不等於 QE，也沒有回測過對股市的影響，不計分。
         這張圖與「Fed 120 天」「核心CPI ±0.2pp」規則重疊，只用來解釋 FOMC 為什麼那樣做，不計分。2008 年前 Fed 為單一目標利率。
       </p>
       </PanelNote>
@@ -1057,7 +1115,7 @@ export function PolicyInflationPanel({ version, themeKey, foreign = null, now }:
         ))}
         <span className="small muted">{fxOn.dxy && fxOn.twd ? '兩條＝累計 %' : fxOn.dxy || fxOn.twd ? '一條＝原始價位' : '都關＝不顯示'}</span>
       </div>
-      {(fcRows.length > 0 || gdpYoyPts.length > 0 || wti.length > 0 || jobChg.length > 0) && (
+      {(fcRows.length > 0 || gdpYoyPts.length > 0 || wti.length > 0 || jobChg.length > 0 || bsWeeks.length > 0) && (
         <div className="cp-mas" role="group" aria-label="第五格">
           <span className="small muted">第五格</span>
           {gdpYoyPts.length > 0 && (
@@ -1078,6 +1136,12 @@ export function PolicyInflationPanel({ version, themeKey, foreign = null, now }:
               油價
             </button>
           )}
+          {bsWeeks.length > 0 && (
+            <button type="button" className="ma-chip" aria-pressed={p5 === 'bs'} onClick={() => pickP5('bs')}>
+              <i className="swatch" style={{ background: `var(${BS_COLOR})` }} />
+              Fed資產
+            </button>
+          )}
           {fcRows.length > 0 && (
             <button type="button" className="ma-chip" aria-pressed={p5 === 'fc'} onClick={() => pickP5('fc')}>
               <i className="swatch" style={{ background: 'var(--accent)' }} />
@@ -1088,7 +1152,7 @@ export function PolicyInflationPanel({ version, themeKey, foreign = null, now }:
             關
           </button>
           <span className="small muted">
-            {fcOn ? `上市，${fcRows[0]![0].slice(0, 4)} 起` : gdpOn ? `美國實質，季增年化＋年增，${gdpSaar[0]![0].slice(0, 4)} 起` : oilOn ? `WTI，${wti[0]![0].slice(0, 4)} 起` : jobsOn ? `非農＋失業率，${jobChg[0]![0].slice(0, 4)} 起` : ''}
+            {fcOn ? `上市，${fcRows[0]![0].slice(0, 4)} 起` : gdpOn ? `美國實質，季增年化＋年增，${gdpSaar[0]![0].slice(0, 4)} 起` : oilOn ? `WTI，${wti[0]![0].slice(0, 4)} 起` : jobsOn ? `非農＋失業率，${jobChg[0]![0].slice(0, 4)} 起` : bsOn ? `總資產，${bsWeeks[0]!.date.slice(0, 4)} 起` : ''}
           </span>
         </div>
       )}
@@ -1192,6 +1256,22 @@ export function PolicyInflationPanel({ version, themeKey, foreign = null, now }:
                     <>
                       {' '}｜ 失業率 <b>{f1(legend.jobs.unrate)}%</b>
                       {legend.jobs.unrateDate !== null && ym(legend.jobs.unrateDate) !== ym(legend.jobs.date) && <span className="muted">（{monthLabel(legend.jobs.unrateDate)}）</span>}
+                    </>
+                  )}
+                </div>
+              )}
+              {legend.bs && (
+                <div>
+                  <i className="swatch" style={{ background: `var(${BS_COLOR})` }} aria-hidden="true" /> Fed資產 <b>{legend.bs.week.total.toFixed(2)}</b>
+                  <span className="muted"> 兆美元 ({Number(legend.bs.week.date.slice(5, 7))}/{Number(legend.bs.week.date.slice(8, 10))})</span>
+                  {legend.bs.week.chg1w !== null && <> | 週 {yiText(legend.bs.week.chg1w)}</>}
+                  {legend.bs.week.chg13w !== null && <> | 13週 {yiText(legend.bs.week.chg13w)}</>}
+                  {legend.bs.state && (
+                    <>
+                      {' '}|{' '}
+                      <span style={{ whiteSpace: 'nowrap' }}>
+                        {RATE_DIR_TEXT[legend.bs.dir]} + {BALANCE_TEXT[legend.bs.state]} = <b>{legend.bs.mix}</b>
+                      </span>
                     </>
                   )}
                 </div>

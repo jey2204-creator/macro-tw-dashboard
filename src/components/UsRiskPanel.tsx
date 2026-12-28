@@ -330,7 +330,7 @@ export function UsRiskPanel({ version, themeKey }: Props) {
       const s = chart.addSeries(LineSeries, { color: accent, lineWidth: 2, priceFormat: f2pos, lastValueVisible: true, priceLineVisible: false }, 1);
       s.setData(rows.flatMap((r, i) => (balance?.[i] ? [{ time: r.date as Time, value: balance[i]!.total }] : [])));
       s.priceScale().applyOptions({ scaleMargins: { top: 0.12, bottom: 0.42 } });
-      lower = 'Fed 總資產（兆美元）｜柱＝週變化，綠增紅減';
+      lower = 'Fed 總資產 (兆美元) | 柱=週變化，綠增紅減';
     } else {
       const h = chart.addSeries(HistogramSeries, { priceFormat: f0, priceScaleId: 'left', priceLineVisible: false, lastValueVisible: false }, 1);
       // 每週一根：畫在這筆週資料開始可用的第一個交易日
@@ -353,7 +353,7 @@ export function UsRiskPanel({ version, themeKey }: Props) {
       const pane = chart.panes()[paneIndex];
       if (pane) createTextWatermark(pane, { horzAlign: 'left', vertAlign: 'top', lines: [{ text, color: textColor, fontSize: 12, fontFamily, fontStyle: '' }] });
     };
-    wm(0, mode === 'fed' ? 'S&P 500｜● 綠＝擴表政策、紅＝縮表' : `S&P 500｜● ${RISK_LABEL[mode]}每波亮燈首日`);
+    wm(0, mode === 'fed' ? 'S&P 500 | ● 綠=擴表政策、紅=縮表' : `S&P 500｜● ${RISK_LABEL[mode]}每波亮燈首日`);
     wm(1, lower);
 
     const handler = (param: MouseEventParams<Time>) => setHoverTime(typeof param.time === 'string' ? param.time : null);
@@ -438,8 +438,8 @@ export function UsRiskPanel({ version, themeKey }: Props) {
             {HY_WARN}%／+{HY_WIDEN_20D}pp）；信用利差隔天才公布，用前一個交易日的值；Fed 週三的資料週四公布，延後 2 天才算可用。圖上的 ● 是回測口徑每一波亮燈的第一天。
           </p>
           <p>
-            「Fed資產」不是風險燈，只看 Fed 在擴表還是縮表：總資產 13 週變化 ≥ +{BS_BIG.toLocaleString('en-US')} 億美元＝大幅擴表、+{BS_FLAT}～{BS_BIG.toLocaleString('en-US')} 億＝溫和擴表、±{BS_FLAT}{' '}
-            億內＝大致持平、≤ −{BS_FLAT} 億＝縮表（門檻是對照歷次 QE 的速度訂的，沒有做報酬回測）。單週柱狀圖會被月底、年底干擾，不要單看一根。擴表不等於 QE：2019 下半年買短債、2023 年 3 月銀行緊急貸款、2025 年 12 月起的準備金購債都會讓總資產變大，但目的不是壓低長期利率，要對照 FOMC 聲明。圖上的點是政策轉折（QE4＝2020-03 無上限 QE；購債＝2025-12-12 開始準備金購債；最右邊沒有字的綠點＝2026-12-14 停了約四個月後恢復），人工維護。
+            「Fed資產」不是風險燈，只看 Fed 在擴表還是縮表: 總資產 13 週變化 ≥ +{BS_BIG.toLocaleString('en-US')} 億美元=大幅擴表、+{BS_FLAT}~{BS_BIG.toLocaleString('en-US')} 億=溫和擴表、±{BS_FLAT}{' '}
+            億內=大致持平、≤ −{BS_FLAT} 億=縮表 (門檻是對照歷次 QE 的速度訂的，沒有做報酬回測)。單週柱狀圖會被月底、年底干擾，不要單看一根。擴表不等於 QE: 2019 下半年買短債、2023 年 3 月銀行緊急貸款、2025 年 12 月起的準備金購債都會讓總資產變大，但目的不是壓低長期利率，要對照 FOMC 聲明。圖上的點是政策轉折 (QE4=2020-03 無上限 QE；購債=2025-12-12 開始準備金購債；最右邊沒有字的綠點=2026-12-14 停了約四個月後恢復)，人工維護。
           </p>
           <p>
             資料：FRED（高收益債利差 BAMLH0A0HYM2、BAA10Y、WALCL、WDTGAL、RRPONTSYD）、Yahoo（^VIX、^VIX3M、RSP、SPY、^GSPC）。VIX3M 自 2007-12 起，所以回測從 2008 年開始，包含金融海嘯。參考、不計分。
@@ -497,8 +497,8 @@ function BalanceDetail({ week }: { week: BalanceWeek | null }) {
   const yi = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.round(Math.abs(v)).toLocaleString('en-US')} 億`;
   return (
     <>
-      Fed 總資產 {week.total.toFixed(2)} 兆美元（{md(week.date)}）{fin(week.chg1w) && <>｜週 {yi(week.chg1w)}</>}
-      {fin(week.chg13w) && <>｜13 週 {yi(week.chg13w)}</>}
+      Fed 總資產 {week.total.toFixed(2)} 兆美元 ({md(week.date)}) {fin(week.chg1w) && <> | 週 {yi(week.chg1w)}</>}
+      {fin(week.chg13w) && <> | 13 週 {yi(week.chg13w)}</>}
       {st && (
         <>
           {' '}

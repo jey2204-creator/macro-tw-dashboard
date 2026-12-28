@@ -9,6 +9,7 @@ const chartLog = {
   styles: [] as { color?: string; dashed: boolean }[],
   labels: [] as string[][],
   watermarks: [] as string[],
+  markers: [] as string[],
   priceLines: [] as { price: number; title?: string; axis: boolean }[],
   prims: [] as { labels?: { text: string; at?: (t: string) => { price: number; text: string } | null }[] }[],
   // 假時間軸：標籤欄左緣落在第幾根（null＝量不到）、最後一根的索引
@@ -40,6 +41,11 @@ vi.mock('lightweight-charts', () => {
   };
   return {
     createChart: () => makeChart(),
+    createSeriesMarkers: (_s: unknown, m: { text?: string }[]) => {
+      chartLog.markers = m.map((x) => x.text ?? '');
+      return { setMarkers: () => {} };
+    },
+    HistogramSeries: 'Histogram',
     createTextWatermark: (_pane: unknown, opts: { lines: { text: string }[] }) => {
       chartLog.watermarks.push(opts.lines[0]!.text);
       return { detach: () => {} };
@@ -472,6 +478,25 @@ describe('政策利率 vs 通膨面板', () => {
     } finally {
       delete FILES.wti;
       delete FILES.wti_legacy;
+    }
+  });
+  it('第五格「Fed資產」: 總資產 + 週變化柱, 讀數列給利率與資產的組合判讀', async () => {
+    // 每週 −200 億 → 13 週 −2,600 億 (縮表); Fed 2025-10-15 剛降息 → 一鬆一緊
+    const wk = (k: number) => new Date(Date.UTC(2025, 6, 2 + k * 7)).toISOString().slice(0, 10);
+    FILES.fed_assets = series('fed_assets', Array.from({ length: 15 }, (_, k) => flat(wk(k), 7_000_000 - k * 20_000)));
+    try {
+      render(<PolicyInflationPanel version="v1" themeKey="auto-false-tw" />);
+      await waitFor(() => expect(chartLog.series.length).toBe(6));
+      const legend = () => document.querySelector('.cm-legend')!.textContent ?? '';
+      expect(legend()).not.toContain('Fed資產');
+      fireEvent.click(screen.getByRole('button', { name: 'Fed資產' }));
+      await waitFor(() => expect(chartLog.watermarks.at(-1)).toBe('Fed 總資產 (兆美元) | 柱=週變化，綠增紅減'));
+      expect(chartLog.series.length).toBe(6 + 6 + 2);
+      expect(chartLog.labels.at(-1)).toEqual(['6.72']);
+      expect(legend()).toContain('週 −200 億 | 13週 −2,600 億 | 降息 + 縮表 = 一鬆一緊');
+      expect(window.localStorage.getItem('pi-p5')).toBe('bs');
+    } finally {
+      delete FILES.fed_assets;
     }
   });
   it('第五格「就業」：非農月增階梯＋3 個月均線＋失業率，讀數列常駐非農／失業率，選擇記住', async () => {
