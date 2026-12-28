@@ -480,6 +480,25 @@ describe('政策利率 vs 通膨面板', () => {
       delete FILES.wti_legacy;
     }
   });
+  it('第五格「GDP 規模」: 名目、實質兩條線, 讀數列給年增與差距', async () => {
+    FILES.gdp_nominal = series('gdp_nominal', [flat('2024-07-01', 30_000), flat('2025-07-01', 31_800)]);
+    FILES.gdp_real = series('gdp_real', [flat('2024-07-01', 24_000), flat('2025-07-01', 24_480)]);
+    try {
+      // 換版本: 序列快取以 id@version 為鍵
+      render(<PolicyInflationPanel version="v-size" themeKey="auto-false-tw" />);
+      await waitFor(() => expect(chartLog.series.length).toBe(6));
+      fireEvent.click(screen.getByRole('button', { name: 'GDP 規模' }));
+      await waitFor(() => expect(chartLog.watermarks.at(-1)).toBe('GDP 規模 (兆美元，年化) | 橘=名目、藍=實質'));
+      expect(chartLog.series.length).toBe(6 + 6 + 2);
+      expect(chartLog.labels.at(-1)).toEqual(['31.80', '24.48']);
+      const legend = (document.querySelector('.cm-legend')!.textContent ?? '').replace(/ +/g, ' ');
+      expect(legend).toContain('名目 31.80 兆 (年增 +6.0%) | 實質 24.48 兆 (年增 +2.0%) | 年增差 4.0pp ≈ 物價漲幅 (25Q3)');
+      expect(window.localStorage.getItem('pi-p5')).toBe('gdpsize');
+    } finally {
+      delete FILES.gdp_nominal;
+      delete FILES.gdp_real;
+    }
+  });
   it('第五格「Fed資產」: 總資產 + 週變化柱, 讀數列給利率與資產的組合判讀', async () => {
     // 每週 −200 億 → 13 週 −2,600 億 (縮表); Fed 2025-10-15 剛降息 → 一鬆一緊
     const wk = (k: number) => new Date(Date.UTC(2025, 6, 2 + k * 7)).toISOString().slice(0, 10);
