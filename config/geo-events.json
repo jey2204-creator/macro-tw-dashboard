@@ -875,6 +875,16 @@
       "source": "https://www.news.cn/world/20261112/e9ed7534696e442a84cc3634c7161414/c.html"
     },
     {
+      "id": "us-cuba-strike-2026-12",
+      "type": "war",
+      "name": "美軍空襲古巴(哈瓦那港軍事設施、海軍造船廠)",
+      "short": "空襲古巴",
+      "start": "2026-12-28",
+      "react": "2026-12-29",
+      "note": "美東 12/28 凌晨 2 時(台北 15:00，台股已收盤)F-35 從領空外打擊哈瓦那港的無人機與飛彈設施，不涉地面部隊；古巴同日宣布與美國斷交。川普稱是「第一階段」、沒有設政權更迭期限。今年第三度對外動武(委內瑞拉、伊朗之後)",
+      "source": "https://www.cnbc.com/2026/12/28/cuba-precision-strike-trump-missile.html"
+    },
+    {
       "id": "nvda-huang-resign-2026",
       "type": "shock",
       "name": "黃仁勳辭任 NVIDIA 執行長",
